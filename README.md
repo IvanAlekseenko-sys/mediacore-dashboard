@@ -1,12 +1,25 @@
 # MediaCore Dashboard
 
-> AI-powered content platform — Mission Control interface.
+> Mission Control Center for the MediaCore media operating system.
 
 ---
 
 ## Overview
 
-MediaCore Dashboard is a Next.js application that serves as the primary UI for the MediaCore content platform. It communicates with a Railway-hosted API backend over HTTPS.
+MediaCore Dashboard is the primary interface for managing AI-powered media projects. It is NOT a project-specific dashboard — it is the **Mission Control Center** for the entire Workspace.
+
+The dashboard communicates with a Railway-hosted API backend over HTTPS.
+
+### Domain Model
+
+```
+Workspace (root)
+    └── Projects
+            └── Platforms
+                    └── Content
+                            └── Publishing
+                                    └── Analytics
+```
 
 ```
 Vercel (Dashboard)  ──HTTPS──▶  Railway (API)  ──▶  Supabase
