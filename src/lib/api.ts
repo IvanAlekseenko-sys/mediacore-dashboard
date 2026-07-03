@@ -1,0 +1,84 @@
+import { API_URL } from './config.js'
+
+interface APIResponse<T> {
+  success: boolean
+  data?: T
+  error?: string
+  message?: string
+}
+
+async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options?.headers,
+    },
+  })
+
+  const json: APIResponse<T> = await response.json()
+
+  if (!json.success) {
+    throw new Error(json.error || 'API request failed')
+  }
+
+  return json.data as T
+}
+
+// Brands
+export const brands = {
+  list: () => fetchAPI<any[]>('/api/brands'),
+  get: (id: string) => fetchAPI<any>(`/api/brands/${id}`),
+  create: (data: any) => fetchAPI<any>('/api/brands', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: any) => fetchAPI<any>(`/api/brands/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+}
+
+// Content
+export const content = {
+  listByBrand: (brandId: string, status?: string) =>
+    fetchAPI<any[]>(`/api/content/brand/${brandId}${status ? `?status=${status}` : ''}`),
+  get: (id: string) => fetchAPI<any>(`/api/content/${id}`),
+  generate: (brandId: string, topic?: string) =>
+    fetchAPI<any>(`/api/content/brand/${brandId}/generate-now`, {
+      method: 'POST',
+      body: JSON.stringify({ topic }),
+    }),
+  approve: (id: string) =>
+    fetchAPI<any>(`/api/content/${id}/approve`, { method: 'POST' }),
+  update: (id: string, data: any) =>
+    fetchAPI<any>(`/api/content/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+}
+
+// Publishing
+export const publishes = {
+  listByBrand: (brandId: string) => fetchAPI<any[]>(`/api/publishes/brand/${brandId}`),
+  publish: (contentId: string, platform: string) =>
+    fetchAPI<any>(`/api/publishes/content/${contentId}`, {
+      method: 'POST',
+      body: JSON.stringify({ platform }),
+    }),
+}
+
+// Schedules
+export const schedules = {
+  listByBrand: (brandId: string) => fetchAPI<any[]>(`/api/schedules/brand/${brandId}`),
+  create: (brandId: string, data: any) =>
+    fetchAPI<any>(`/api/schedules/brand/${brandId}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: string, data: any) =>
+    fetchAPI<any>(`/api/schedules/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+}
+
+// Analytics
+export const analytics = {
+  overview: () => fetchAPI<any>('/api/analytics/overview'),
+  project: (brandId: string) => fetchAPI<any>(`/api/analytics/project/${brandId}`),
+}
+
+// AI
+export const ai = {
+  providers: () => fetchAPI<any[]>('/api/ai/providers'),
+  usage: () => fetchAPI<any>('/api/ai/usage'),
+}
