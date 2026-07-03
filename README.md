@@ -97,6 +97,18 @@ MediaCoreDashboard/
 
 ---
 
+## Features
+
+- **Mission Control** — Cross-project overview, stats, activity
+- **Review Queue** — Global content review across all projects
+- **Project Management** — Create, configure, manage projects
+- **Content Editor** — Edit content with live preview
+- **Publishing** — Track publishing history across platforms
+- **AI Providers** — Manage AI provider connections
+- **Internationalization** — English + Russian
+- **User Preferences** — Theme, date format, language, density
+- **Demo Mode** — Realistic mock data when API is not configured
+
 ## Environment Variables
 
 | Variable | Required | Description |

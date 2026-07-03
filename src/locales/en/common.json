@@ -1,0 +1,152 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "search": "Search...",
+    "back": "Back",
+    "viewAll": "View All →",
+    "noData": "No data available",
+    "configure": "Configure",
+    "active": "Active",
+    "paused": "Paused",
+    "demoMode": "Demo Mode",
+    "demoDescription": "Showing sample data. Set NEXT_PUBLIC_API_URL for live data."
+  },
+  "nav": {
+    "overview": "Overview",
+    "reviewQueue": "Review Queue",
+    "projects": "Projects",
+    "aiProviders": "AI Providers",
+    "settings": "Settings",
+    "main": "Main",
+    "system": "System"
+  },
+  "overview": {
+    "title": "Mission Control",
+    "projects": "Projects",
+    "needsReview": "Needs Review",
+    "published": "Published",
+    "aiCost": "AI Cost",
+    "reviewQueue": "Review Queue",
+    "recentActivity": "Recent Activity",
+    "quickActions": "Quick Actions",
+    "generateContent": "Generate Content",
+    "manageProjects": "Manage Projects",
+    "calendar": "Calendar",
+    "allCaughtUp": "All caught up — nothing needs review"
+  },
+  "queue": {
+    "title": "Review Queue",
+    "pending": "Pending",
+    "approved": "Approved",
+    "all": "All",
+    "itemsCount": "{count} items",
+    "empty": "All caught up!",
+    "emptyDescription": "No content needs review right now."
+  },
+  "projects": {
+    "title": "Projects",
+    "newProject": "New Project",
+    "empty": "No projects yet",
+    "emptyDescription": "Create your first project to start generating content.",
+    "active": "Active",
+    "paused": "Paused"
+  },
+  "project": {
+    "pendingReview": "Pending Review",
+    "approved": "Approved",
+    "published": "Published",
+    "failed": "Failed",
+    "recentContent": "Recent Content",
+    "schedules": "Schedules",
+    "noContent": "No content yet",
+    "noSchedules": "No schedules configured"
+  },
+  "content": {
+    "title": "Content",
+    "editor": "Content Editor",
+    "all": "All",
+    "pendingReview": "Pending Review",
+    "approved": "Approved",
+    "published": "Published",
+    "failed": "Failed",
+    "empty": "No content found",
+    "saveDraft": "Save Draft",
+    "approveQueue": "Approve & Queue",
+    "characters": "{count} characters",
+    "exceedsLimit": "Exceeds Instagram limit",
+    "platformLimits": "Platform Limits",
+    "instagramCaption": "Instagram caption",
+    "withinLimits": "Within limits",
+    "preview": "Preview",
+    "startTyping": "Start typing to see preview..."
+  },
+  "publishing": {
+    "title": "Publishing History",
+    "platform": "Platform",
+    "status": "Status",
+    "published": "Published",
+    "link": "Link",
+    "view": "View",
+    "empty": "No publications yet",
+    "emptyDescription": "Publish content to see history here."
+  },
+  "schedules": {
+    "title": "Schedules",
+    "newSchedule": "New Schedule",
+    "empty": "No schedules yet",
+    "emptyDescription": "Create a schedule to automate content generation.",
+    "cron": "Cron",
+    "timezone": "Timezone",
+    "nextRun": "Next run"
+  },
+  "settings": {
+    "title": "Settings",
+    "brandConfig": "Brand Configuration",
+    "name": "Name",
+    "niche": "Niche",
+    "tone": "Tone",
+    "systemPrompt": "System Prompt",
+    "saveChanges": "Save Changes",
+    "platform": "Platform",
+    "version": "Version",
+    "framework": "Framework"
+  },
+  "ai": {
+    "title": "AI Providers",
+    "description": "Manage AI providers for content generation",
+    "connected": "Connected and ready",
+    "notConfigured": "Not configured",
+    "active": "Active"
+  },
+  "preferences": {
+    "title": "Preferences",
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "dateFormat": "Date Format",
+    "timeFormat": "Time Format",
+    "24hour": "24 Hour",
+    "12hour": "12 Hour",
+    "density": "Dashboard Density",
+    "comfortable": "Comfortable",
+    "compact": "Compact",
+    "notifications": "Notifications",
+    "emailNotifications": "Email Notifications",
+    "pushNotifications": "Push Notifications"
+  },
+  "status": {
+    "pendingReview": "Pending Review",
+    "approved": "Approved",
+    "published": "Published",
+    "failed": "Failed",
+    "draft": "Draft",
+    "pending": "Pending"
+  }
+}

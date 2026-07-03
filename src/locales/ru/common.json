@@ -1,0 +1,152 @@
+{
+  "common": {
+    "loading": "Загрузка...",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "edit": "Редактировать",
+    "create": "Создать",
+    "search": "Поиск...",
+    "back": "Назад",
+    "viewAll": "Показать всё →",
+    "noData": "Нет данных",
+    "configure": "Настроить",
+    "active": "Активен",
+    "paused": "Приостановлен",
+    "demoMode": "Демо-режим",
+    "demoDescription": "Показаны примеры данных. Установите NEXT_PUBLIC_API_URL для реальных данных."
+  },
+  "nav": {
+    "overview": "Обзор",
+    "reviewQueue": "Очередь на проверку",
+    "projects": "Проекты",
+    "aiProviders": "AI-провайдеры",
+    "settings": "Настройки",
+    "main": "Основное",
+    "system": "Система"
+  },
+  "overview": {
+    "title": "Центр управления",
+    "projects": "Проекты",
+    "needsReview": "Требует проверки",
+    "published": "Опубликовано",
+    "aiCost": "Стоимость AI",
+    "reviewQueue": "Очередь на проверку",
+    "recentActivity": "Последняя активность",
+    "quickActions": "Быстрые действия",
+    "generateContent": "Сгенерировать контент",
+    "manageProjects": "Управление проектами",
+    "calendar": "Календарь",
+    "allCaughtUp": "Всё проверено — нечего xétмотривать"
+  },
+  "queue": {
+    "title": "Очередь на проверку",
+    "pending": "Ожидает",
+    "approved": "Одобрено",
+    "all": "Все",
+    "itemsCount": "{count} элементов",
+    "empty": "Всё проверено!",
+    "emptyDescription": "Нет контента, требующего проверки."
+  },
+  "projects": {
+    "title": "Проекты",
+    "newProject": "Новый проект",
+    "empty": "Проектов пока нет",
+    "emptyDescription": "Создайте первый проект, чтобы начать генерацию контента.",
+    "active": "Активен",
+    "paused": "Приостановлен"
+  },
+  "project": {
+    "pendingReview": "Ожидает проверки",
+    "approved": "Одобрено",
+    "published": "Опубликовано",
+    "failed": "Ошибка",
+    "recentContent": "Последний контент",
+    "schedules": "Расписания",
+    "noContent": "Контента пока нет",
+    "noSchedules": "Расписания не настроены"
+  },
+  "content": {
+    "title": "Контент",
+    "editor": "Редактор контента",
+    "all": "Все",
+    "pendingReview": "Ожидает проверки",
+    "approved": "Одобрено",
+    "published": "Опубликовано",
+    "failed": "Ошибка",
+    "empty": "Контент не найден",
+    "saveDraft": "Сохранить черновик",
+    "approveQueue": "Одобрить и поставить в очередь",
+    "characters": "{count} символов",
+    "exceedsLimit": "Превышен лимит Instagram",
+    "platformLimits": "Лимиты платформ",
+    "instagramCaption": "Подпись Instagram",
+    "withinLimits": "В пределах лимита",
+    "preview": "Предпросмотр",
+    "startTyping": "Начните вводить текст для предпросмотра..."
+  },
+  "publishing": {
+    "title": "История публикаций",
+    "platform": "Платформа",
+    "status": "Статус",
+    "published": "Опубликовано",
+    "link": "Ссылка",
+    "view": "Посмотреть",
+    "empty": "Публикаций пока нет",
+    "emptyDescription": "Опубликуйте контент, чтобы увидеть историю."
+  },
+  "schedules": {
+    "title": "Расписания",
+    "newSchedule": "Новое расписание",
+    "empty": "Расписаний пока нет",
+    "emptyDescription": "Создайте расписание для автоматической генерации контента.",
+    "cron": "Cron",
+    "timezone": "Часовой пояс",
+    "nextRun": "Следующий запуск"
+  },
+  "settings": {
+    "title": "Настройки",
+    "brandConfig": "Конфигурация бренда",
+    "name": "Название",
+    "niche": "Ниша",
+    "tone": "Тон",
+    "systemPrompt": "Системный промпт",
+    "saveChanges": "Сохранить изменения",
+    "platform": "Платформа",
+    "version": "Версия",
+    "framework": "Фреймворк"
+  },
+  "ai": {
+    "title": "AI-провайдеры",
+    "description": "Управление AI-провайдерами для генерации контента",
+    "connected": "Подключён и готов",
+    "notConfigured": "Не настроен",
+    "active": "Активен"
+  },
+  "preferences": {
+    "title": "Настройки",
+    "language": "Язык",
+    "theme": "Тема",
+    "light": "Светлая",
+    "dark": "Тёмная",
+    "system": "Системная",
+    "dateFormat": "Формат даты",
+    "timeFormat": "Формат времени",
+    "24hour": "24 часа",
+    "12hour": "12 часов",
+    "density": "Плотность интерфейса",
+    "comfortable": "Комфортный",
+    "compact": "Компактный",
+    "notifications": "Уведомления",
+    "emailNotifications": "Уведомления по email",
+    "pushNotifications": "Push-уведомления"
+  },
+  "status": {
+    "pendingReview": "Ожидает проверки",
+    "approved": "Одобрено",
+    "published": "Опубликовано",
+    "failed": "Ошибка",
+    "draft": "Черновик",
+    "pending": "Ожидает"
+  }
+}
