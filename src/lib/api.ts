@@ -25,13 +25,27 @@ async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
   return json.data as T
 }
 
-// Brands
-export const brands = {
-  list: () => fetchAPI<any[]>('/api/brands'),
-  get: (id: string) => fetchAPI<any>(`/api/brands/${id}`),
-  create: (data: any) => fetchAPI<any>('/api/brands', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: any) => fetchAPI<any>(`/api/brands/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+// Projects
+export const projects = {
+  list: () => fetchAPI<any[]>('/api/projects'),
+  get: (id: string) => fetchAPI<any>(`/api/projects/${id}`),
+  getDetails: (id: string) => fetchAPI<any>(`/api/projects/${id}/details`),
+  create: (data: any) => fetchAPI<any>('/api/projects', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: any) => fetchAPI<any>(`/api/projects/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  archive: (id: string) => fetchAPI<any>(`/api/projects/${id}/archive`, { method: 'POST' }),
+  duplicate: (id: string) => fetchAPI<any>(`/api/projects/${id}/duplicate`, { method: 'POST' }),
+  delete: (id: string) => fetchAPI<any>(`/api/projects/${id}`, { method: 'DELETE' }),
 }
+
+// Templates
+export const templates = {
+  list: () => fetchAPI<any[]>('/api/templates'),
+  get: (id: string) => fetchAPI<any>(`/api/templates/${id}`),
+  byCategory: (category: string) => fetchAPI<any[]>(`/api/templates/category/${category}`),
+}
+
+// Brands (legacy alias)
+export const brands = projects
 
 // Content
 export const content = {
