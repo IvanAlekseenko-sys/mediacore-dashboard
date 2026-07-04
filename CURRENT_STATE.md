@@ -1,12 +1,12 @@
 # MediaCore — Current State
 
-> Last updated: 2026-07-02
+> Last updated: 2026-07-04
 
 ---
 
-## Status: v0.1.0
+## Status: Sprint 1 Complete
 
-MediaCore Dashboard deployed on Vercel. API and Worker pending Railway deployment.
+Mission Control operational. Projects can be created, managed, and operated entirely from Dashboard.
 
 ---
 
@@ -15,7 +15,7 @@ MediaCore Dashboard deployed on Vercel. API and Worker pending Railway deploymen
 | Service | Platform | Status | URL |
 |---------|----------|--------|-----|
 | Dashboard | Vercel | ✅ Production | https://mediacore-dashboard-eb1o-eight.vercel.app |
-| API | Railway | ✅ Online | https://mediacoreapi-production.up.railway.app |
+| API | Railway | ✅ Production | https://api-production-b1f22.up.railway.app |
 | Worker | Railway | ⏳ Pending | — |
 
 ---
