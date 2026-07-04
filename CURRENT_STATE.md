@@ -14,8 +14,8 @@ MediaCore Dashboard deployed on Vercel. API and Worker pending Railway deploymen
 
 | Service | Platform | Status | URL |
 |---------|----------|--------|-----|
-| Dashboard | Vercel | ✅ Deployed | https://mediacore-standalone-dashboard.vercel.app |
-| API | Railway | ⏳ Pending | — |
+| Dashboard | Vercel | ✅ Production | https://mediacore-dashboard-eb1o-eight.vercel.app |
+| API | Railway | ✅ Online | https://mediacoreapi-production.up.railway.app |
 | Worker | Railway | ⏳ Pending | — |
 
 ---

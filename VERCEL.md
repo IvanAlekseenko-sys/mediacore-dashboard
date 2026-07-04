@@ -2,7 +2,9 @@
 
 ## Live URL
 
-https://mediacore-standalone-dashboard.vercel.app
+https://mediacore-dashboard-eb1o-eight.vercel.app
+
+**Status: Production Mode** — connected to Railway API
 
 ## GitHub
 
