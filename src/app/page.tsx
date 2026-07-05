@@ -3,117 +3,203 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { API_URL, IS_CONFIGURED } from '@/lib/config'
+import { SetupBanner } from '@/components/SetupBanner'
 import { fetchJson } from '@/lib/fetch'
-import { demoOverview, demoContent } from '@/lib/demo'
-import { StatCard, StatusBadge, Card, DemoBanner } from '@/components/ui'
-import { useI18n } from '@/contexts/I18nContext'
-import { usePreferences } from '@/contexts/PreferencesContext'
+import { formatRelative, statusColor } from '@/lib/utils'
+import { t } from '@/lib/i18n'
 
-interface ContentItem { id: string; body: string; status: string; brand_id: string; brands?: { name: string; slug: string }; created_at: string }
+interface Overview {
+  projects: { total: number; active: number }
+  content: { total: number; pendingReview: number; publishedToday: number }
+  publications: { total: number; failed: number }
+  schedules: { active: number }
+  ai: { tokensToday: number; costToday: number }
+  recentActivity: any[]
+}
+
+interface Notification {
+  id: string
+  type: string
+  title: string
+  message: string
+  severity: string
+  action_url?: string
+  action_label?: string
+  brand_id?: string
+  created_at: string
+}
 
 export default function MissionControl() {
-  const { t } = useI18n()
-  const { formatDate } = usePreferences()
-  const [stats, setStats] = useState<any>(IS_CONFIGURED ? null : demoOverview)
-  const [pendingContent, setPendingContent] = useState<ContentItem[]>(IS_CONFIGURED ? [] : demoContent.filter(c => c.status === 'pending_review'))
-  const [loading, setLoading] = useState(IS_CONFIGURED)
+  if (!IS_CONFIGURED) return <SetupBanner />
+  const [overview, setOverview] = useState<Overview | null>(null)
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!IS_CONFIGURED) return
     const fetchData = async () => {
       try {
-        const [overview, brandsData] = await Promise.all([
-          fetchJson<{ data?: any }>(`${API_URL}/api/analytics/overview`),
-          fetchJson<{ data?: any[] }>(`${API_URL}/api/brands`),
+        const [overviewRes, notifRes] = await Promise.all([
+          fetchJson<{ data?: Overview }>(`${API_URL}/api/mission-control/overview`),
+          fetchJson<{ data?: Notification[] }>(`${API_URL}/api/notifications`),
         ])
-        setStats(overview.data)
-        const allPending: ContentItem[] = []
-        for (const brand of brandsData.data || []) {
-          const contentData = await fetchJson<{ data?: any[] }>(`${API_URL}/api/content/brand/${brand.id}?status=pending_review`)
-          for (const item of contentData.data || []) allPending.push({ ...item, brands: { name: brand.name, slug: brand.slug } })
-        }
-        setPendingContent(allPending)
-      } catch (e) { console.error(e) } finally { setLoading(false) }
+        setOverview(overviewRes.data || null)
+        setNotifications(notifRes.data || [])
+      } catch (e) { console.error('Failed:', e) } finally { setLoading(false) }
     }
     fetchData()
   }, [])
 
-  if (loading) return <div className="flex items-center justify-center h-64"><div className="text-slate-400 text-sm">{t('common.loading')}</div></div>
+  if (loading) return (
+    <div className="flex items-center justify-center h-64">
+      <div className="animate-pulse text-gray-400">Loading Mission Control...</div>
+    </div>
+  )
+
+  const severityColor = (s: string) => {
+    switch (s) {
+      case 'error': return 'bg-red-50 text-red-700 border-red-200'
+      case 'warning': return 'bg-yellow-50 text-yellow-700 border-yellow-200'
+      case 'success': return 'bg-green-50 text-green-700 border-green-200'
+      default: return 'bg-blue-50 text-blue-700 border-blue-200'
+    }
+  }
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {!IS_CONFIGURED && <DemoBanner />}
-
-      <div className="grid grid-cols-4 gap-4">
-        <StatCard label={t('overview.projects')} value={stats?.stats.projects || 0} color="blue" />
-        <StatCard label={t('overview.needsReview')} value={pendingContent.length} color="yellow" />
-        <StatCard label={t('overview.published')} value={stats?.stats.contentPublished || 0} color="green" />
-        <StatCard label={t('overview.aiCost')} value={`$${((stats?.stats.aiCostCents || 0) / 100).toFixed(2)}`} color="slate" />
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">{t('mc.title')}</h1>
+          <p className="text-sm text-gray-500">{t('mc.subtitle')}</p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/templates" className="px-3 py-1.5 text-sm bg-gray-100 rounded-lg hover:bg-gray-200">{t('nav.templates')}</Link>
+          <Link href="/settings" className="px-3 py-1.5 text-sm bg-gray-100 rounded-lg hover:bg-gray-200">{t('nav.settings')}</Link>
+        </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-5">
-        <Card className="col-span-2">
-          <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
-            <h2 className="text-[14px] font-semibold text-slate-800">{t('overview.reviewQueue')}</h2>
-            <Link href="/queue" className="text-[12px] font-medium text-indigo-600 hover:text-indigo-700">{t('common.viewAll')}</Link>
+      {/* Operational Status */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Link href="/projects" className="bg-white rounded-xl p-4 border hover:border-blue-300 transition-colors">
+          <div className="text-2xl font-bold">{overview?.projects.active || 0}</div>
+          <div className="text-sm text-gray-500">{t('mc.activeProjects')}</div>
+        </Link>
+        <Link href="/queue" className="bg-white rounded-xl p-4 border hover:border-yellow-300 transition-colors">
+          <div className="text-2xl font-bold text-yellow-600">{overview?.content.pendingReview || 0}</div>
+          <div className="text-sm text-gray-500">{t('mc.awaitingReview')}</div>
+        </Link>
+        <div className="bg-white rounded-xl p-4 border">
+          <div className="text-2xl font-bold text-green-600">{overview?.content.publishedToday || 0}</div>
+          <div className="text-sm text-gray-500">{t('mc.publishedToday')}</div>
+        </div>
+        <div className="bg-white rounded-xl p-4 border">
+          <div className="text-2xl font-bold text-blue-600">${((overview?.ai.costToday || 0) / 100).toFixed(2)}</div>
+          <div className="text-sm text-gray-500">{t('mc.aiCostToday')}</div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Notifications */}
+        <div className="lg:col-span-2 bg-white rounded-xl border">
+          <div className="flex items-center justify-between px-4 py-3 border-b">
+            <h2 className="font-semibold">{t('mc.notifications')}</h2>
+            <span className="text-xs text-gray-500">{notifications.length} items</span>
           </div>
-          <div className="divide-y divide-slate-100">
-            {pendingContent.length === 0 ? (
-              <div className="px-5 py-12 text-center">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center mx-auto mb-3">
-                  <svg className="w-5 h-5 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 13l4 4L19 7" /></svg>
-                </div>
-                <p className="text-[13px] text-slate-500">{t('overview.allCaughtUp')}</p>
+          <div className="divide-y max-h-96 overflow-y-auto">
+            {notifications.length === 0 ? (
+              <div className="px-4 py-8 text-center text-gray-500">
+                <div className="text-3xl mb-2">✅</div>
+                {t('mc.allClear')}
               </div>
-            ) : pendingContent.slice(0, 5).map((item) => (
-              <Link key={item.id} href={`/projects/${item.brand_id}/content/${item.id}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors">
-                <div className="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[12px] font-medium text-indigo-600">{item.brands?.name}</span>
-                    <StatusBadge status={item.status} />
+            ) : notifications.map((n) => (
+              <div key={n.id} className={`px-4 py-3 border-l-4 ${severityColor(n.severity)}`}>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium">{n.title}</div>
+                    <div className="text-xs opacity-75 mt-0.5 truncate">{n.message}</div>
+                    <div className="text-xs opacity-50 mt-1">{formatRelative(n.created_at)}</div>
                   </div>
-                  <p className="text-[13px] text-slate-700 truncate">{item.body}</p>
+                  {n.action_url && (
+                    <Link href={n.action_url} className="ml-3 px-2 py-1 text-xs bg-white rounded border hover:bg-gray-50 whitespace-nowrap">
+                      {n.action_label || t('search.open')}
+                    </Link>
+                  )}
                 </div>
-                <span className="text-[11px] text-slate-400 flex-shrink-0">{formatDate(item.created_at)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Quick Actions & Status */}
+        <div className="space-y-4">
+          {/* Quick Actions */}
+          <div className="bg-white rounded-xl border p-4">
+            <h3 className="font-semibold mb-3">{t('mc.quickActions')}</h3>
+            <div className="space-y-2">
+              <Link href="/projects/new" className="block w-full text-left px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-center">
+                {t('mc.newProject')}
               </Link>
-            ))}
+              <Link href="/templates" className="block w-full text-left px-3 py-2 text-sm bg-gray-100 rounded-lg hover:bg-gray-200 text-center">
+                {t('mc.browseTemplates')}
+              </Link>
+              <Link href="/queue" className="block w-full text-left px-3 py-2 text-sm bg-gray-100 rounded-lg hover:bg-gray-200 text-center">
+                {t('mc.reviewQueue')}
+              </Link>
+            </div>
           </div>
-        </Card>
 
-        <Card>
-          <div className="px-5 py-3.5 border-b border-slate-100">
-            <h2 className="text-[14px] font-semibold text-slate-800">{t('overview.recentActivity')}</h2>
+          {/* Operational Stats */}
+          <div className="bg-white rounded-xl border p-4">
+            <h3 className="font-semibold mb-3">{t('mc.systemStatus')}</h3>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500">{t('nav.projects')}</span>
+                <span className="font-medium">{overview?.projects.total || 0}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">{t('nav.prompts')}</span>
+                <span className="font-medium">{overview?.schedules.active || 0}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-500">{t('content.published')}</span>
+                <span className="font-medium">{overview?.publications.total || 0}</span>
+              </div>
+              {overview && overview.publications.failed > 0 && (
+                <div className="flex justify-between text-red-600">
+                  <span>{t('content.failed')}</span>
+                  <span className="font-medium">{overview.publications.failed}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span className="text-gray-500">{t('mc.aiCostToday')}</span>
+                <span className="font-medium">{overview?.ai.tokensToday || 0}</span>
+              </div>
+            </div>
           </div>
-          <div className="divide-y divide-slate-100 max-h-[400px] overflow-y-auto">
-            {stats?.recentActivity?.slice(0, 6).map((item: any, i: number) => (
-              <div key={i} className="px-5 py-3">
-                <div className="flex items-start gap-3">
-                  <div className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${item.status === 'published' ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-slate-800">{item.brands?.name}</p>
-                    <p className="text-[12px] text-slate-500 mt-0.5">{item.platform} · {formatDate(item.created_at)}</p>
+
+          {/* Recent Activity */}
+          <div className="bg-white rounded-xl border p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold">{t('mc.recentActivity')}</h3>
+              <Link href="/activity" className="text-xs text-blue-600">{t('mc.viewAll')}</Link>
+            </div>
+            <div className="space-y-2">
+              {overview?.recentActivity?.slice(0, 5).map((a: any, i: number) => (
+                <div key={i} className="flex items-start gap-2 text-xs">
+                  <span className="mt-1 w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                  <div>
+                    <span className="font-medium">{a.action}</span>
+                    <span className="text-gray-500 ml-1">{formatRelative(a.created_at)}</span>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+              {(!overview?.recentActivity || overview.recentActivity.length === 0) && (
+                <div className="text-xs text-gray-400 text-center py-2">{t('activity.noResults')}</div>
+              )}
+            </div>
           </div>
-        </Card>
+        </div>
       </div>
-
-      <Card>
-        <div className="px-5 py-3.5 border-b border-slate-100">
-          <h2 className="text-[14px] font-semibold text-slate-800">{t('overview.quickActions')}</h2>
-        </div>
-        <div className="p-5 flex gap-3">
-          <Link href="/queue" className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-lg text-[13px] font-medium hover:bg-indigo-700 transition-colors shadow-sm">
-            {t('overview.generateContent')}
-          </Link>
-          <Link href="/projects" className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-lg text-[13px] font-medium hover:bg-slate-50 transition-colors">
-            {t('overview.manageProjects')}
-          </Link>
-        </div>
-      </Card>
     </div>
   )
 }
