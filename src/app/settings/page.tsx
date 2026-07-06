@@ -11,7 +11,10 @@ export default function Settings() {
 
   useEffect(() => {
     const saved = localStorage.getItem('mediacore-theme') as Theme
-    if (saved) setTheme(saved)
+    if (saved) {
+      setTheme(saved)
+      applyTheme(saved)
+    }
   }, [])
 
   const applyTheme = (newTheme: Theme) => {
