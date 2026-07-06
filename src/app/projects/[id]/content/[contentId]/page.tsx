@@ -14,9 +14,9 @@ interface ContentData { id: string; brand_id: string; type: string; status: stri
 const STATUS_STEPS = [
   { key: 'generated', label: 'Generated', icon: '✅' },
   { key: 'assets', label: 'Assets', icon: '✅' },
-  { key: 'rendering', label: 'Rendering', icon: '✅' },
-  { key: 'qa', label: 'QA', icon: '✅' },
   { key: 'review', label: 'Review', icon: '🔵' },
+  { key: 'rendering', label: 'Render', icon: '⏳' },
+  { key: 'qa', label: 'QA', icon: '⏳' },
   { key: 'publishing', label: 'Publishing', icon: '⏳' },
 ]
 
@@ -60,6 +60,8 @@ export default function ContentEditor() {
   const [showRevisionModal, setShowRevisionModal] = useState(false)
   const [rejectionReason, setRejectionReason] = useState('')
   const [revisionNotes, setRevisionNotes] = useState('')
+  const [rendering, setRendering] = useState(false)
+  const [renderResult, setRenderResult] = useState<any>(null)
 
   useEffect(() => {
     const f = async () => {
@@ -70,10 +72,22 @@ export default function ContentEditor() {
           fetchJson<{ data?: any[] }>(`${API_URL}/api/content/${contentId}/versions`),
         ])
         setContent(c.data); setBrand(b.data); setBody(c.data?.body || ''); setTitle(c.data?.title || ''); setVersions(v.data || [])
+        setRenderResult(c.data?.metadata?.render || null)
       } catch (e) { console.error(e) } finally { setLoading(false) }
     }
     f()
   }, [contentId, brandId])
+
+  const renderCarousel = async () => {
+    setRendering(true)
+    try {
+      const result = await fetchJson<{ data?: any }>(`${API_URL}/api/render/${contentId}`, { method: 'POST' })
+      setRenderResult(result.data)
+      // Refresh content to get updated metadata
+      const c = await fetchJson<{ data?: ContentData }>(`${API_URL}/api/content/${contentId}`)
+      setContent(c.data)
+    } catch (e) { console.error(e) } finally { setRendering(false) }
+  }
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -131,6 +145,9 @@ export default function ContentEditor() {
         <div className="flex gap-2">
           <Button variant="secondary" onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
           <Button onClick={regenerate} className="bg-purple-100 text-purple-700 hover:bg-purple-200">Regenerate</Button>
+          <Button onClick={renderCarousel} disabled={rendering} className="bg-blue-100 text-blue-700 hover:bg-blue-200">
+            {rendering ? '⏳ Rendering...' : '🎨 Render'}
+          </Button>
           {content.status === 'pending_review' && (
             <>
               <Button onClick={() => setShowRevisionModal(true)} className="bg-amber-100 text-amber-700">Revision</Button>
@@ -224,6 +241,28 @@ export default function ContentEditor() {
               <span className="text-slate-300">·</span>
               <span className="text-slate-500">{hashtags.length}/30 hashtags</span>
             </div>
+          </div>
+
+          {/* Render Status */}
+          <div className="bg-white rounded-xl border p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] font-semibold text-slate-700">Production Render</span>
+              {renderResult ? (
+                <span className="text-[10px] px-2 py-0.5 bg-green-100 text-green-700 rounded">✅ Rendered</span>
+              ) : (
+                <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-500 rounded">Not rendered</span>
+              )}
+            </div>
+            {renderResult ? (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 text-[11px]">
+                <div><span className="text-slate-400">Resolution</span><div className="font-medium">{renderResult.resolution?.width}×{renderResult.resolution?.height}</div></div>
+                <div><span className="text-slate-400">Duration</span><div className="font-medium">{renderResult.duration_ms}ms</div></div>
+                <div><span className="text-slate-400">Slides</span><div className="font-medium">{renderResult.slide_count}</div></div>
+                <div><span className="text-slate-400">Renderer</span><div className="font-medium text-[10px]">{renderResult.renderer || 'v1.0'}</div></div>
+              </div>
+            ) : (
+              <div className="mt-2 text-[11px] text-slate-400">Click Render to generate production PNG</div>
+            )}
           </div>
 
           {/* Version History */}
