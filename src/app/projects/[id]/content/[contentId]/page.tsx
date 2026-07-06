@@ -7,6 +7,7 @@ import { API_URL } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
 import { StatusBadge, Button } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
+import { renderAllSlides } from '@/lib/carousel-renderer'
 
 interface Slide { type: string; text: string; emphasis?: string; support?: string }
 interface ContentData { id: string; brand_id: string; type: string; status: string; title: string | null; body: string | null; metadata: any; review_notes: string | null; rejection_reason: string | null; version: number; generated_at: string; reviewed_at: string | null; created_at: string; updated_at: string }
@@ -81,12 +82,26 @@ export default function ContentEditor() {
   const renderCarousel = async () => {
     setRendering(true)
     try {
+      // Render actual carousel images using the production renderer
+      const slides = content?.metadata?.slides || []
+      const imageUrls = content?.metadata?.imageUrls || []
+      const category = content?.metadata?.category || 'other'
+
+      const renderedImages = await renderAllSlides(slides, imageUrls, category)
+
+      // Call API to record render metadata
       const result = await fetchJson<{ data?: any }>(`${API_URL}/api/render/${contentId}`, { method: 'POST' })
-      setRenderResult(result.data)
-      // Refresh content to get updated metadata
+
+      // Store rendered images in state
+      setRenderResult({
+        ...result.data,
+        rendered_images: renderedImages,
+      })
+
+      // Refresh content
       const c = await fetchJson<{ data?: ContentData }>(`${API_URL}/api/content/${contentId}`)
       setContent(c.data)
-    } catch (e) { console.error(e) } finally { setRendering(false) }
+    } catch (e) { console.error('Render failed:', e) } finally { setRendering(false) }
   }
 
   useEffect(() => {
@@ -329,38 +344,56 @@ export default function ContentEditor() {
                 <div className="flex items-center gap-2">
                   {countryFlag && <span className="text-lg">{countryFlag}</span>}
                   <span className="text-[12px] font-semibold text-slate-700">{headline || 'Carousel Preview'}</span>
+                  {renderResult?.rendered_images && (
+                    <span className="text-[10px] px-2 py-0.5 bg-green-100 text-green-700 rounded">Production Render</span>
+                  )}
                 </div>
                 <span className="text-[11px] text-slate-400">{activeSlide + 1} / {slides.length}</span>
               </div>
               <div className="aspect-[4/5] relative bg-[#0d1b2a] overflow-hidden">
-                {imageUrls[activeSlide] ? <img src={imageUrls[activeSlide]} alt="" className="absolute inset-0 w-full h-full object-cover" /> : imageUrls[0] ? <img src={imageUrls[0]} alt="" className="absolute inset-0 w-full h-full object-cover" /> : null}
-                <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 350px, rgba(0,0,0,0) 850px, rgba(0,0,0,0.85) 100%)' }} />
-                <div className="absolute inset-x-0" style={{ top: '26%', height: '37%', background: 'rgba(0,0,0,0.25)' }} />
-                <div className="absolute top-[48px] left-[60px] flex items-center gap-2 opacity-80">
-                  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="1.5"><circle cx="14" cy="14" r="12" /><ellipse cx="14" cy="14" rx="12" ry="3" /><ellipse cx="14" cy="14" rx="4" ry="12" /></svg>
-                  <span className="text-white text-[15px] font-bold tracking-wide" style={{ fontFamily: 'Montserrat, sans-serif' }}>DAILY GLOBE FACTS</span>
-                </div>
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-[60px]">
-                  {slides[activeSlide]?.type === 'intro' ? (
-                    <>
-                      <div className="text-white text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 'clamp(24px, 5vw, 42px)', lineHeight: 1.15, maxWidth: '85%' }}>{(slides[activeSlide].text || '').toUpperCase()}</div>
-                      {slides[activeSlide]?.emphasis && <div className="mt-4 text-white/70 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '14px' }}>{slides[activeSlide].emphasis.toUpperCase()}</div>}
-                      <div className="absolute bottom-[80px] text-white/45 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '12px' }}>SWIPE FOR MORE →</div>
-                    </>
-                  ) : slides[activeSlide]?.type === 'cta' ? (
-                    <div className="absolute inset-x-0 flex flex-col items-center justify-center" style={{ top: '25%', height: '50%', background: 'rgba(0,0,0,0.6)' }}>
-                      <div className="text-white/70 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '16px' }}>DISCOVER MORE HIDDEN PLACES</div>
-                      <div className="text-white text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: '36px' }}>FOLLOW</div>
-                      <div className="text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: '30px', color: '#4FC3F7' }}>DAILY GLOBE FACTS</div>
-                      <div className="text-white/50 text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '13px' }}>NEW EXTRAORDINARY PLACES EVERY DAY</div>
+                {/* Show rendered image if available, otherwise show preview */}
+                {renderResult?.rendered_images?.[activeSlide] ? (
+                  <img src={renderResult.rendered_images[activeSlide]} alt={`Rendered slide ${activeSlide + 1}`} className="absolute inset-0 w-full h-full object-contain" />
+                ) : imageUrls[activeSlide] ? (
+                  <img src={imageUrls[activeSlide]} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                ) : imageUrls[0] ? (
+                  <img src={imageUrls[0]} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                ) : null}
+                {/* Gradient overlays */}
+                {!renderResult?.rendered_images?.[activeSlide] && (
+                  <>
+                    <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 350px, rgba(0,0,0,0) 850px, rgba(0,0,0,0.85) 100%)' }} />
+                    <div className="absolute inset-x-0" style={{ top: '26%', height: '37%', background: 'rgba(0,0,0,0.25)' }} />
+                    <div className="absolute top-[48px] left-[60px] flex items-center gap-2 opacity-80">
+                      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="1.5"><circle cx="14" cy="14" r="12" /><ellipse cx="14" cy="14" rx="12" ry="3" /><ellipse cx="14" cy="14" rx="4" ry="12" /></svg>
+                      <span className="text-white text-[15px] font-bold tracking-wide" style={{ fontFamily: 'Montserrat, sans-serif' }}>DAILY GLOBE FACTS</span>
                     </div>
-                  ) : (
-                    <>
-                      <div className="text-white text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 'clamp(20px, 4vw, 38px)', lineHeight: 1.15, maxWidth: '85%' }}>{(slides[activeSlide]?.emphasis || slides[activeSlide]?.text || '').toUpperCase()}</div>
-                      {slides[activeSlide]?.support && <div className="mt-4 text-white/80 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '14px', lineHeight: 1.4, maxWidth: '80%' }}>{slides[activeSlide].support}</div>}
-                    </>
-                  )}
-                </div>
+                  </>
+                )}
+                {/* Text overlays - only show when not using rendered images */}
+                {!renderResult?.rendered_images?.[activeSlide] && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center px-[60px]">
+                    {slides[activeSlide]?.type === 'intro' ? (
+                      <>
+                        <div className="text-white text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 'clamp(24px, 5vw, 42px)', lineHeight: 1.15, maxWidth: '85%' }}>{(slides[activeSlide].text || '').toUpperCase()}</div>
+                        {slides[activeSlide]?.emphasis && <div className="mt-4 text-white/70 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '14px' }}>{slides[activeSlide].emphasis.toUpperCase()}</div>}
+                        <div className="absolute bottom-[80px] text-white/45 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '12px' }}>SWIPE FOR MORE →</div>
+                      </>
+                    ) : slides[activeSlide]?.type === 'cta' ? (
+                      <div className="absolute inset-x-0 flex flex-col items-center justify-center" style={{ top: '25%', height: '50%', background: 'rgba(0,0,0,0.6)' }}>
+                        <div className="text-white/70 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '16px' }}>DISCOVER MORE HIDDEN PLACES</div>
+                        <div className="text-white text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: '36px' }}>FOLLOW</div>
+                        <div className="text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: '30px', color: '#4FC3F7' }}>DAILY GLOBE FACTS</div>
+                        <div className="text-white/50 text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '13px' }}>NEW EXTRAORDINARY PLACES EVERY DAY</div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="text-white text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 'clamp(20px, 4vw, 38px)', lineHeight: 1.15, maxWidth: '85%' }}>{(slides[activeSlide]?.emphasis || slides[activeSlide]?.text || '').toUpperCase()}</div>
+                        {slides[activeSlide]?.support && <div className="mt-4 text-white/80 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '14px', lineHeight: 1.4, maxWidth: '80%' }}>{slides[activeSlide].support}</div>}
+                      </>
+                    )}
+                  </div>
+                )}
                 <div className="absolute bottom-[60px] right-[60px] text-white/35" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '14px' }}>{activeSlide + 1}/{slides.length}</div>
               </div>
               <div className="p-2 flex gap-1.5">
