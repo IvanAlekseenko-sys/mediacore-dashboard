@@ -5,9 +5,15 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
-import { demoBrands, demoContent } from '@/lib/demo'
 import { StatusBadge, Button, DemoBanner } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
+
+interface Slide {
+  type: string
+  text: string
+  emphasis?: string
+  support?: string
+}
 
 export default function ContentEditor() {
   const params = useParams()
@@ -21,6 +27,7 @@ export default function ContentEditor() {
   const [title, setTitle] = useState('')
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [activeSlide, setActiveSlide] = useState(0)
 
   useEffect(() => {
     if (!IS_CONFIGURED) {
@@ -46,6 +53,15 @@ export default function ContentEditor() {
 
   const save = async () => { setSaving(true); try { await fetch(`${API_URL}/api/content/${contentId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body }) }) } finally { setSaving(false) } }
   const approve = async () => { await fetch(`${API_URL}/api/content/${contentId}/approve`, { method: 'POST' }); router.push(`/projects/${brandId}/content`) }
+
+  // Extract structured data from metadata
+  const slides: Slide[] = content?.metadata?.slides || []
+  const country = content?.metadata?.country || ''
+  const countryCode = content?.metadata?.countryCode || ''
+  const countryFlag = content?.metadata?.countryFlag || ''
+  const category = content?.metadata?.category || ''
+  const hashtags: string[] = content?.metadata?.hashtags || []
+  const headline = content?.metadata?.headline || content?.title || ''
 
   if (loading) return <div className="flex items-center justify-center h-64 text-slate-400 text-[13px]">Loading...</div>
 
@@ -74,6 +90,29 @@ export default function ContentEditor() {
         </div>
       </div>
 
+      {/* Structured Content Header */}
+      {(country || category) && (
+        <div className="bg-white rounded-xl border border-slate-200 p-4">
+          <div className="flex items-center gap-3">
+            {countryFlag && <span className="text-2xl">{countryFlag}</span>}
+            <div>
+              <div className="flex items-center gap-2">
+                {country && <span className="text-[14px] font-semibold text-slate-900">{country}</span>}
+                {countryCode && <span className="text-[12px] text-slate-400">({countryCode})</span>}
+              </div>
+              {category && (
+                <span className="inline-block mt-1 px-2 py-0.5 text-[11px] font-medium bg-indigo-50 text-indigo-700 rounded-full">
+                  {category}
+                </span>
+              )}
+            </div>
+          </div>
+          {headline && (
+            <div className="mt-3 text-[15px] font-medium text-slate-800">{headline}</div>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-5">
         <div className="space-y-4">
           <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
@@ -82,28 +121,102 @@ export default function ContentEditor() {
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional title..." className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow" />
             </div>
             <div>
-              <label className="block text-[12px] font-medium text-slate-600 mb-1.5">Content</label>
-              <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={14} className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-[13px] leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none transition-shadow" />
+              <label className="block text-[12px] font-medium text-slate-600 mb-1.5">Caption</label>
+              <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} className="w-full px-3 py-2.5 border border-slate-200 rounded-lg text-[13px] leading-relaxed outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-none transition-shadow" />
             </div>
             <div className="flex items-center justify-between text-[11px] text-slate-400">
               <span>{body.length} characters</span>
               {body.length > 2200 && <span className="text-rose-500 font-medium">Exceeds Instagram limit</span>}
             </div>
           </div>
+
+          {/* Hashtags */}
+          {hashtags.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-4">
+              <div className="text-[12px] font-medium text-slate-600 mb-2">Hashtags ({hashtags.length})</div>
+              <div className="flex flex-wrap gap-1.5">
+                {hashtags.map((tag, i) => (
+                  <span key={i} className="px-2 py-1 text-[11px] bg-slate-100 text-slate-600 rounded-full">
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100">
-              <span className="text-[12px] font-medium text-slate-600">Preview</span>
-            </div>
-            <div className="aspect-square bg-slate-50 flex items-center justify-center text-slate-300">
-              <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
-            </div>
-          </div>
+          {/* Slide Preview */}
+          {slides.length > 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+                <span className="text-[12px] font-medium text-slate-600">Carousel Slides ({slides.length})</span>
+                <span className="text-[11px] text-slate-400">{activeSlide + 1} / {slides.length}</span>
+              </div>
 
+              {/* Slide Preview */}
+              <div className="aspect-[4/5] bg-gradient-to-br from-slate-900 to-slate-800 p-6 flex flex-col justify-between relative">
+                {countryFlag && (
+                  <div className="absolute top-4 left-4 text-3xl">{countryFlag}</div>
+                )}
+                <div className="mt-8">
+                  {slides[activeSlide]?.type === 'cta' ? (
+                    <div className="text-center">
+                      <div className="text-[18px] font-bold text-white mb-2">{slides[activeSlide].text}</div>
+                      <div className="text-[14px] text-indigo-400 font-semibold">FOLLOW</div>
+                      <div className="text-[12px] text-slate-400 mt-2">DAILY GLOBE FACTS</div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="text-[20px] font-bold text-white leading-tight">
+                        {slides[activeSlide]?.emphasis || slides[activeSlide]?.text}
+                      </div>
+                      {slides[activeSlide]?.support && (
+                        <div className="text-[13px] text-slate-300 mt-3 leading-relaxed">
+                          {slides[activeSlide].support}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+                <div className="text-[11px] text-slate-500 text-right">
+                  {activeSlide + 1}/{slides.length}
+                </div>
+              </div>
+
+              {/* Slide Navigation */}
+              <div className="p-3 flex gap-2">
+                {slides.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActiveSlide(i)}
+                    className={`flex-1 py-1.5 text-[11px] rounded-lg transition-colors ${
+                      i === activeSlide
+                        ? 'bg-indigo-100 text-indigo-700 font-medium'
+                        : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                    }`}
+                  >
+                    {slides[i]?.type === 'intro' ? 'Intro' :
+                     slides[i]?.type === 'cta' ? 'CTA' : `Slide ${i + 1}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="px-5 py-3 border-b border-slate-100">
+                <span className="text-[12px] font-medium text-slate-600">Preview</span>
+              </div>
+              <div className="aspect-square bg-slate-50 flex items-center justify-center text-slate-300">
+                <svg className="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1"><path d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>
+              </div>
+            </div>
+          )}
+
+          {/* Caption Preview */}
           <div className="bg-white rounded-xl border border-slate-200 p-5">
-            <p className="text-[13px] text-slate-700 whitespace-pre-wrap leading-relaxed">{body || <span className="text-slate-400 italic">Start typing to see preview...</span>}</p>
+            <div className="text-[12px] font-medium text-slate-600 mb-2">Caption Preview</div>
+            <p className="text-[13px] text-slate-700 whitespace-pre-wrap leading-relaxed">{body || <span className="text-slate-400 italic">No caption yet...</span>}</p>
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
@@ -113,6 +226,14 @@ export default function ContentEditor() {
             <div className="px-5 py-3 flex items-center justify-between">
               <span className="text-[13px] text-slate-600">Instagram caption</span>
               <span className={`text-[12px] font-medium ${body.length > 2200 ? 'text-rose-500' : 'text-emerald-600'}`}>{body.length}/2200</span>
+            </div>
+            <div className="px-5 py-3 flex items-center justify-between">
+              <span className="text-[13px] text-slate-600">Hashtags</span>
+              <span className={`text-[12px] font-medium ${hashtags.length > 30 ? 'text-rose-500' : 'text-emerald-600'}`}>{hashtags.length}/30</span>
+            </div>
+            <div className="px-5 py-3 flex items-center justify-between">
+              <span className="text-[13px] text-slate-600">Carousel slides</span>
+              <span className={`text-[12px] font-medium ${slides.length > 10 ? 'text-rose-500' : 'text-emerald-600'}`}>{slides.length}/10</span>
             </div>
           </div>
         </div>
