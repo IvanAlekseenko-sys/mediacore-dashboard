@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
+import { demoBrands, demoContent } from '@/lib/demo'
 import { StatusBadge, Button, DemoBanner } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
 
