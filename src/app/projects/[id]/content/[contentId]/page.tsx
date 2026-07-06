@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
@@ -20,6 +20,27 @@ const STATUS_STEPS = [
   { key: 'publishing', label: 'Publishing', icon: '⏳' },
 ]
 
+const PROVIDER_NAMES: Record<string, string> = { openai: '🤖 OpenAI', anthropic: '🧠 Anthropic', google: '🔮 Google' }
+
+function formatModel(model: string): string {
+  if (!model) return '—'
+  return model.replace(/-\d{4}-\d{2}-\d{2}/, '').replace('gpt-', 'GPT-').replace('dall-e-', 'DALL-E ')
+}
+
+function shortId(id: string): string { return `#${id.substring(0, 8)}` }
+
+function estimateReadingTime(text: string): string {
+  const words = text.split(/\s+/).filter(Boolean).length
+  const sec = Math.ceil(words / 3.8)
+  return sec < 60 ? `${sec}s` : `${Math.ceil(sec / 60)}m`
+}
+
+function calcCost(input: number, output: number): string {
+  // GPT-5.4-mini pricing: $0.75 input, $4.50 output per 1M tokens
+  const cost = (input * 0.75 + output * 4.50) / 1_000_000
+  return `$${cost.toFixed(4)}`
+}
+
 export default function ContentEditor() {
   const params = useParams()
   const router = useRouter()
@@ -34,12 +55,11 @@ export default function ContentEditor() {
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(true)
   const [activeSlide, setActiveSlide] = useState(0)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
   const [showRejectModal, setShowRejectModal] = useState(false)
   const [showRevisionModal, setShowRevisionModal] = useState(false)
   const [rejectionReason, setRejectionReason] = useState('')
   const [revisionNotes, setRevisionNotes] = useState('')
-  const [showMetadata, setShowMetadata] = useState(true)
 
   useEffect(() => {
     const f = async () => {
@@ -72,9 +92,9 @@ export default function ContentEditor() {
   const requestRevision = async () => { await fetch(`${API_URL}/api/content/${contentId}/revision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: revisionNotes }) }); setShowRevisionModal(false) }
   const regenerate = async () => { await fetch(`${API_URL}/api/content/${contentId}/regenerate`, { method: 'POST' }); router.refresh() }
 
-  const copyToClipboard = (text: string) => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000) }
-  const copyCaption = (noHashtags = false) => { let t = body; if (noHashtags) { const i = body.lastIndexOf('#'); if (i > 0) t = body.substring(0, i).trim() } copyToClipboard(t) }
-  const copyHashtags = () => copyToClipboard((content?.metadata?.hashtags || []).map((t: string) => `#${t}`).join(' '))
+  const copy = (text: string, label: string) => { navigator.clipboard.writeText(text); setCopied(label); setTimeout(() => setCopied(null), 2000) }
+  const copyCaption = (noHashtags = false) => { let t = body; if (noHashtags) { const i = body.lastIndexOf('#'); if (i > 0) t = body.substring(0, i).trim() } copy(t, 'Caption') }
+  const copyHashtags = () => copy((content?.metadata?.hashtags || []).map((t: string) => `#${t}`).join(' '), 'Hashtags')
 
   const slides: Slide[] = content?.metadata?.slides || []
   const country = content?.metadata?.country || ''
@@ -86,7 +106,10 @@ export default function ContentEditor() {
   const aiProvider = content?.metadata?.aiProvider || ''
   const aiModel = content?.metadata?.aiModel || ''
   const tokens = content?.metadata?.tokens || {}
+  const batchId = content?.metadata?.batchId || null
   const workflowStep = content?.status === 'pending_review' ? 'review' : content?.status === 'approved' ? 'publishing' : 'generated'
+  const wordCount = body.split(/\s+/).filter(Boolean).length
+  const charCount = body.length
 
   if (loading) return <div className="flex items-center justify-center h-64 text-gray-500">Loading...</div>
   if (!content) return <div className="flex items-center justify-center h-64 text-gray-500">Content not found</div>
@@ -110,8 +133,8 @@ export default function ContentEditor() {
           <Button onClick={regenerate} className="bg-purple-100 text-purple-700 hover:bg-purple-200">Regenerate</Button>
           {content.status === 'pending_review' && (
             <>
-              <Button onClick={() => setShowRevisionModal(true)} className="bg-amber-100 text-amber-700 hover:bg-amber-200">Revision</Button>
-              <Button onClick={() => setShowRejectModal(true)} className="bg-red-100 text-red-700 hover:bg-red-200">Reject</Button>
+              <Button onClick={() => setShowRevisionModal(true)} className="bg-amber-100 text-amber-700">Revision</Button>
+              <Button onClick={() => setShowRejectModal(true)} className="bg-red-100 text-red-700">Reject</Button>
               <Button onClick={approve}>Approve</Button>
             </>
           )}
@@ -121,50 +144,105 @@ export default function ContentEditor() {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* Left Column */}
         <div className="lg:col-span-2 space-y-3">
-          {/* Content ID + Meta */}
+          {/* Content Identity */}
           <div className="bg-white rounded-xl border p-3">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between">
               <span className="text-[11px] text-slate-400 uppercase tracking-wider">Content ID</span>
-              <button onClick={() => navigator.clipboard.writeText(content.id)} className="text-[11px] text-indigo-600 hover:text-indigo-700">{copied ? '✓ Copied' : '📋 Copy'}</button>
+              <button onClick={() => copy(content.id, 'ID')} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200 transition-colors">
+                {copied === 'ID' ? '✓ Copied' : '📋 Copy'}
+              </button>
             </div>
-            <div className="text-[12px] font-mono text-slate-600">{content.id}</div>
+            <div className="text-[14px] font-semibold text-slate-800 mt-1">{shortId(content.id)}</div>
+            <div className="text-[10px] font-mono text-slate-400 mt-0.5">{content.id}</div>
           </div>
 
-          {/* Generation Info */}
-          <div className="bg-white rounded-xl border p-3">
-            <button onClick={() => setShowMetadata(!showMetadata)} className="w-full flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-slate-700">Generation Info</span>
-              <span className="text-[11px] text-slate-400">{showMetadata ? '▲' : '▼'}</span>
-            </button>
-            {showMetadata && (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-3 text-[11px]">
-                <div><span className="text-slate-400">Provider</span><div className="font-medium">{aiProvider || '—'}</div></div>
-                <div><span className="text-slate-400">Model</span><div className="font-medium">{aiModel || '—'}</div></div>
-                <div><span className="text-slate-400">Category</span><div className="font-medium">{category || '—'}</div></div>
-                <div><span className="text-slate-400">Country</span><div className="font-medium">{countryFlag} {country}</div></div>
-                <div><span className="text-slate-400">Input Tokens</span><div className="font-medium">{tokens.input || '—'}</div></div>
-                <div><span className="text-slate-400">Output Tokens</span><div className="font-medium">{tokens.output || '—'}</div></div>
-                <div><span className="text-slate-400">Total Tokens</span><div className="font-medium">{(tokens.input || 0) + (tokens.output || 0)}</div></div>
-                <div><span className="text-slate-400">Version</span><div className="font-medium">v{content.version || 1}</div></div>
-                <div className="col-span-2"><span className="text-slate-400">Created</span><div className="font-medium">{new Date(content.created_at).toLocaleString()}</div></div>
+          {/* Batch Info */}
+          {batchId && (
+            <div className="bg-white rounded-xl border p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-slate-400 uppercase tracking-wider">Batch</span>
+                <button onClick={() => copy(batchId, 'Batch')} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">
+                  {copied === 'Batch' ? '✓ Copied' : '📋'}
+                </button>
               </div>
-            )}
+              <div className="text-[12px] font-medium text-slate-700 mt-1">{batchId.substring(0, 8)}...</div>
+            </div>
+          )}
+
+          {/* AI Generation Info */}
+          <div className="bg-white rounded-xl border p-3 space-y-2">
+            <span className="text-[12px] font-semibold text-slate-700">AI Generation</span>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+              <div><span className="text-slate-400">Provider</span><div className="font-medium">{PROVIDER_NAMES[aiProvider] || aiProvider || '—'}</div></div>
+              <div><span className="text-slate-400">Model</span><div className="font-medium">{formatModel(aiModel)}</div></div>
+              <div><span className="text-slate-400">Input Tokens</span><div className="font-medium">{tokens.input?.toLocaleString() || '—'}</div></div>
+              <div><span className="text-slate-400">Output Tokens</span><div className="font-medium">{tokens.output?.toLocaleString() || '—'}</div></div>
+              <div><span className="text-slate-400">Total Tokens</span><div className="font-medium">{((tokens.input || 0) + (tokens.output || 0)).toLocaleString()}</div></div>
+              <div><span className="text-slate-400">Cost</span><div className="font-medium text-emerald-600">{calcCost(tokens.input || 0, tokens.output || 0)}</div></div>
+              <div><span className="text-slate-400">Category</span><div className="font-medium">{category || '—'}</div></div>
+              <div><span className="text-slate-400">Country</span><div className="font-medium">{countryFlag} {country}</div></div>
+            </div>
           </div>
 
           {/* Workflow Status */}
           <div className="bg-white rounded-xl border p-3">
             <span className="text-[12px] font-semibold text-slate-700">Workflow</span>
-            <div className="flex items-center gap-1 mt-2 overflow-x-auto">
+            <div className="flex flex-wrap items-center gap-1 mt-2">
               {STATUS_STEPS.map((step, i) => {
                 const isComplete = STATUS_STEPS.findIndex(s => s.key === workflowStep) > i
                 const isCurrent = step.key === workflowStep
+                const isFailed = step.key === 'publishing' && content.status === 'failed'
                 return (
-                  <div key={step.key} className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] whitespace-nowrap ${isCurrent ? 'bg-indigo-100 text-indigo-700 font-medium' : isComplete ? 'bg-green-50 text-green-700' : 'bg-slate-50 text-slate-400'}`}>
-                    <span>{isComplete ? '✅' : isCurrent ? '🔵' : '⬜'}</span>
+                  <div key={step.key} className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] whitespace-nowrap ${isFailed ? 'bg-red-50 text-red-700' : isCurrent ? 'bg-indigo-100 text-indigo-700 font-medium' : isComplete ? 'bg-green-50 text-green-700' : 'bg-slate-50 text-slate-400'}`}>
+                    <span>{isFailed ? '🔴' : isComplete ? '✅' : isCurrent ? '🔵' : '⬜'}</span>
                     <span>{step.label}</span>
                   </div>
                 )
               })}
+            </div>
+          </div>
+
+          {/* Editorial Stats */}
+          <div className="bg-white rounded-xl border p-3">
+            <span className="text-[12px] font-semibold text-slate-700">Editorial</span>
+            <div className="grid grid-cols-3 gap-2 mt-2 text-center">
+              <div className="p-2 bg-slate-50 rounded-lg">
+                <div className="text-[14px] font-bold text-slate-800">{charCount}</div>
+                <div className="text-[10px] text-slate-400">characters</div>
+              </div>
+              <div className="p-2 bg-slate-50 rounded-lg">
+                <div className="text-[14px] font-bold text-slate-800">{wordCount}</div>
+                <div className="text-[10px] text-slate-400">words</div>
+              </div>
+              <div className="p-2 bg-slate-50 rounded-lg">
+                <div className="text-[14px] font-bold text-slate-800">{estimateReadingTime(body)}</div>
+                <div className="text-[10px] text-slate-400">reading</div>
+              </div>
+            </div>
+            <div className="mt-2 flex items-center gap-2 text-[11px]">
+              <span className={`${charCount > 2200 ? 'text-red-500 font-medium' : 'text-slate-500'}`}>{charCount}/2200 chars</span>
+              <span className="text-slate-300">·</span>
+              <span className="text-slate-500">{hashtags.length}/30 hashtags</span>
+            </div>
+          </div>
+
+          {/* Version History */}
+          <div className="bg-white rounded-xl border p-3">
+            <span className="text-[12px] font-semibold text-slate-700">Versions</span>
+            <div className="mt-2 space-y-1">
+              {versions.slice(0, 5).map((v) => (
+                <div key={v.id} className="flex items-center justify-between text-[11px] py-1.5 border-b border-slate-50 last:border-0">
+                  <div className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-medium text-slate-600">{v.version}</span>
+                    <div>
+                      <div className="font-medium text-slate-700">v{v.version}</div>
+                      <div className="text-[10px] text-slate-400">{new Date(v.created_at).toLocaleString()}</div>
+                    </div>
+                  </div>
+                  <span className="text-[10px] text-slate-400">{v.created_by || 'system'}</span>
+                </div>
+              ))}
+              {versions.length === 0 && <div className="text-[11px] text-slate-400">No version history</div>}
             </div>
           </div>
 
@@ -174,29 +252,31 @@ export default function ContentEditor() {
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[12px] font-semibold text-slate-700">Hashtags ({hashtags.length})</span>
                 <div className="flex gap-1">
-                  <button onClick={() => copyHashtags()} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">Copy All</button>
-                  <button onClick={() => copyCaption(true)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">Copy w/o Tags</button>
+                  <button onClick={() => copyHashtags()} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'Hashtags' ? '✓ Copied' : 'Copy All'}</button>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1">
                 {hashtags.map((tag, i) => (
-                  <span key={i} className="px-1.5 py-0.5 text-[10px] bg-slate-100 text-slate-600 rounded">#{tag}</span>
+                  <span key={i} className="px-1.5 py-0.5 text-[10px] bg-slate-100 text-slate-600 rounded cursor-pointer hover:bg-slate-200" onClick={() => copy(`#${tag}`, `tag-${i}`)}>
+                    #{tag} {copied === `tag-${i}` && '✓'}
+                  </span>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Version Info */}
+          {/* Quick Links */}
           <div className="bg-white rounded-xl border p-3">
-            <span className="text-[12px] font-semibold text-slate-700">Versions</span>
-            <div className="mt-2 space-y-1">
-              {versions.slice(0, 3).map((v) => (
-                <div key={v.id} className="flex items-center justify-between text-[11px] py-1 border-b border-slate-50 last:border-0">
-                  <span className="text-slate-600">v{v.version} — {new Date(v.created_at).toLocaleString()}</span>
-                  <span className="text-slate-400">{v.created_by}</span>
-                </div>
+            <span className="text-[12px] font-semibold text-slate-700">Quick Links</span>
+            <div className="grid grid-cols-2 gap-1.5 mt-2">
+              {[
+                { label: 'Prompt Center', href: `/projects/${brandId}/prompts` },
+                { label: 'AI Configuration', href: `/projects/${brandId}/ai-config` },
+                { label: 'Asset Center', href: `/projects/${brandId}/assets` },
+                { label: 'Mission Control', href: `/` },
+              ].map(link => (
+                <Link key={link.href} href={link.href} className="text-[11px] px-2 py-1.5 bg-slate-50 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors">{link.label}</Link>
               ))}
-              {versions.length === 0 && <div className="text-[11px] text-slate-400">No version history</div>}
             </div>
           </div>
         </div>
@@ -213,22 +293,14 @@ export default function ContentEditor() {
                 </div>
                 <span className="text-[11px] text-slate-400">{activeSlide + 1} / {slides.length}</span>
               </div>
-              {/* Preview Area */}
               <div className="aspect-[4/5] relative bg-[#0d1b2a] overflow-hidden">
-                {imageUrls[activeSlide] ? (
-                  <img src={imageUrls[activeSlide]} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                ) : imageUrls[0] ? (
-                  <img src={imageUrls[0]} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                ) : null}
-                {/* Gradient overlays */}
+                {imageUrls[activeSlide] ? <img src={imageUrls[activeSlide]} alt="" className="absolute inset-0 w-full h-full object-cover" /> : imageUrls[0] ? <img src={imageUrls[0]} alt="" className="absolute inset-0 w-full h-full object-cover" /> : null}
                 <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 350px, rgba(0,0,0,0) 850px, rgba(0,0,0,0.85) 100%)' }} />
                 <div className="absolute inset-x-0" style={{ top: '26%', height: '37%', background: 'rgba(0,0,0,0.25)' }} />
-                {/* Branding */}
                 <div className="absolute top-[48px] left-[60px] flex items-center gap-2 opacity-80">
                   <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="1.5"><circle cx="14" cy="14" r="12" /><ellipse cx="14" cy="14" rx="12" ry="3" /><ellipse cx="14" cy="14" rx="4" ry="12" /></svg>
                   <span className="text-white text-[15px] font-bold tracking-wide" style={{ fontFamily: 'Montserrat, sans-serif' }}>DAILY GLOBE FACTS</span>
                 </div>
-                {/* Content */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-[60px]">
                   {slides[activeSlide]?.type === 'intro' ? (
                     <>
@@ -252,7 +324,6 @@ export default function ContentEditor() {
                 </div>
                 <div className="absolute bottom-[60px] right-[60px] text-white/35" style={{ fontFamily: 'Montserrat, sans-serif', fontSize: '14px' }}>{activeSlide + 1}/{slides.length}</div>
               </div>
-              {/* Slide Nav */}
               <div className="p-2 flex gap-1.5">
                 {slides.map((s, i) => (
                   <button key={i} onClick={() => setActiveSlide(i)} className={`flex-1 py-1.5 text-[10px] rounded-lg transition-colors ${i === activeSlide ? 'bg-indigo-100 text-indigo-700 font-medium' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>
@@ -270,26 +341,26 @@ export default function ContentEditor() {
             <div className="flex items-center justify-between mb-2">
               <span className="text-[12px] font-semibold text-slate-700">Caption</span>
               <div className="flex gap-1">
-                <button onClick={() => copyCaption(false)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">Copy All</button>
-                <button onClick={() => copyCaption(true)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">Copy w/o Tags</button>
+                <button onClick={() => copyCaption(false)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'Caption' ? '✓ Copied' : 'Copy All'}</button>
+                <button onClick={() => copyCaption(true)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'NoTags' ? '✓ Copied' : 'w/o Tags'}</button>
               </div>
             </div>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} className="w-full px-3 py-2 border rounded-lg text-[13px] leading-relaxed resize-none focus:ring-2 focus:ring-indigo-500" />
             <div className="flex items-center justify-between mt-2 text-[10px] text-slate-400">
-              <span>{body.length} / 2200 chars</span>
-              <span>{hashtags.length} hashtags</span>
-              <span>{body.split(/\s+/).filter(Boolean).length} words</span>
+              <span className={`${charCount > 2200 ? 'text-red-500 font-medium' : ''}`}>{charCount}/2200</span>
+              <span>{wordCount} words</span>
+              <span>{estimateReadingTime(body)} read</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Reject Modal */}
+      {/* Modals */}
       {showRejectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 w-full max-w-md">
             <h3 className="text-lg font-medium mb-4">Reject Content</h3>
-            <textarea value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} placeholder="Reason for rejection..." rows={4} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            <textarea value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} placeholder="Reason..." rows={4} className="w-full px-3 py-2 border rounded-lg text-sm" />
             <div className="flex justify-end gap-2 mt-4">
               <button onClick={() => setShowRejectModal(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg">Cancel</button>
               <button onClick={reject} className="px-4 py-2 text-sm bg-red-600 text-white rounded-lg">Reject</button>
@@ -297,13 +368,11 @@ export default function ContentEditor() {
           </div>
         </div>
       )}
-
-      {/* Revision Modal */}
       {showRevisionModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 w-full max-w-md">
             <h3 className="text-lg font-medium mb-4">Request Revision</h3>
-            <textarea value={revisionNotes} onChange={(e) => setRevisionNotes(e.target.value)} placeholder="Feedback for revision..." rows={4} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            <textarea value={revisionNotes} onChange={(e) => setRevisionNotes(e.target.value)} placeholder="Feedback..." rows={4} className="w-full px-3 py-2 border rounded-lg text-sm" />
             <div className="flex justify-end gap-2 mt-4">
               <button onClick={() => setShowRevisionModal(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg">Cancel</button>
               <button onClick={requestRevision} className="px-4 py-2 text-sm bg-amber-600 text-white rounded-lg">Request Revision</button>
