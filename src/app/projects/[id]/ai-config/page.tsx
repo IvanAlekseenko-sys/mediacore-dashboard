@@ -10,60 +10,60 @@ interface AIConfig {
   model: string
   temperature: number
   maxTokens: number
+  systemPrompt?: string
   fallbackProvider?: string
   fallbackModel?: string
-  retryPolicy: {
-    maxRetries: number
-    retryDelay: number
-    backoffMultiplier: number
-  }
-  limits: {
-    dailyTokenLimit: number
-    dailyCostLimit: number
-    requestsPerMinute: number
-  }
+  retryPolicy: { maxRetries: number; retryDelay: number; backoffMultiplier: number }
+  limits: { dailyTokenLimit: number; dailyCostLimit: number; requestsPerMinute: number }
 }
 
-interface Model {
+interface ModelDetails {
   id: string
-  name: string
-  type: string
+  displayName: string
+  description: string
+  inputPrice: number
+  cachedInputPrice: number
+  outputPrice: number
+  contextWindow: number
+  maxOutputTokens: number
+  knowledgeCutoff: string
+  modalities: string[]
+  reasoning: boolean
+  streaming: boolean
+  functionCalling: boolean
+  structuredOutputs: boolean
 }
 
-interface Provider {
-  id: string
-  name: string
-  available: boolean
+interface UsageStats {
+  totalTokens: number
+  totalCost: number
+  requests: number
+  byModel: Record<string, { tokens: number; cost: number; requests: number }>
 }
 
 export default function AIConfigPage() {
   const params = useParams()
   const brandId = params.id as string
   const [config, setConfig] = useState<AIConfig | null>(null)
-  const [models, setModels] = useState<Model[]>([])
-  const [providers, setProviders] = useState<Provider[]>([])
+  const [modelDetails, setModelDetails] = useState<ModelDetails | null>(null)
+  const [usageStats, setUsageStats] = useState<UsageStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null)
-  const [usageStats, setUsageStats] = useState<any>(null)
 
-  useEffect(() => {
-    loadData()
-  }, [brandId])
+  useEffect(() => { loadData() }, [brandId])
 
   const loadData = async () => {
     try {
-      const [configResult, modelsResult, providersResult, usageResult] = await Promise.all([
+      const [configRes, modelRes, usageRes] = await Promise.all([
         fetchJson<{ data?: AIConfig }>(`${API_URL}/api/ai/config/brand/${brandId}`),
-        fetchJson<{ data?: Model[] }>(`${API_URL}/api/ai/config/models`),
-        fetchJson<{ data?: Provider[] }>(`${API_URL}/api/ai/config/providers`),
-        fetchJson<{ data?: any }>(`${API_URL}/api/ai/config/brand/${brandId}/usage`),
+        fetchJson<{ data?: ModelDetails }>(`${API_URL}/api/ai/models/${configRes?.data?.model || 'gpt-5.4-mini'}`),
+        fetchJson<{ data?: UsageStats }>(`${API_URL}/api/ai/config/brand/${brandId}/usage`),
       ])
-      setConfig(configResult.data || null)
-      setModels(modelsResult.data || [])
-      setProviders(providersResult.data || [])
-      setUsageStats(usageResult.data || null)
+      setConfig(configRes.data || null)
+      setModelDetails(modelRes.data || null)
+      setUsageStats(usageRes.data || null)
     } catch (e) { console.error(e) } finally { setLoading(false) }
   }
 
@@ -84,35 +84,31 @@ export default function AIConfigPage() {
     setTestResult(null)
     try {
       const result = await fetchJson<{ data?: { success: boolean; message: string } }>(
-        `${API_URL}/api/ai/config/brand/${brandId}/test`,
-        { method: 'POST' }
+        `${API_URL}/api/ai/config/brand/${brandId}/test`, { method: 'POST' }
       )
       setTestResult(result.data || null)
     } finally { setTesting(false) }
   }
 
-  const updateConfig = (field: string, value: any) => {
-    if (!config) return
-    setConfig({ ...config, [field]: value })
+  const formatCost = (cents: number) => {
+    const dollars = cents / 100
+    if (dollars < 0.01) return '<$0.01'
+    return `$${dollars.toFixed(4)}`
   }
 
-  const updateRetryPolicy = (field: string, value: any) => {
-    if (!config) return
-    setConfig({
-      ...config,
-      retryPolicy: { ...config.retryPolicy, [field]: value }
-    })
-  }
-
-  const updateLimits = (field: string, value: any) => {
-    if (!config) return
-    setConfig({
-      ...config,
-      limits: { ...config.limits, [field]: value }
-    })
+  const formatTokens = (tokens: number) => {
+    if (tokens < 1000) return tokens.toString()
+    if (tokens < 1000000) return `${(tokens / 1000).toFixed(1)}K`
+    return `${(tokens / 1000000).toFixed(2)}M`
   }
 
   if (loading) return <div className="flex items-center justify-center h-64 text-gray-500">Loading...</div>
+
+  const dailyBudget = config?.limits?.dailyCostLimit || 20
+  const monthlyBudget = config?.limits?.dailyCostLimit || 500
+  const todayCost = usageStats?.totalCost || 0
+  const dailyRemaining = Math.max(0, dailyBudget - todayCost)
+  const dailyPercent = dailyBudget > 0 ? Math.min(100, (todayCost / dailyBudget) * 100) : 0
 
   return (
     <div className="space-y-6">
@@ -123,226 +119,147 @@ export default function AIConfigPage() {
           <h1 className="text-xl font-semibold">AI Configuration</h1>
         </div>
         <div className="flex gap-2">
-          <button
-            onClick={testConnection}
-            disabled={testing}
-            className="px-4 py-2 text-sm bg-gray-100 rounded-lg disabled:opacity-50"
-          >
+          <button onClick={testConnection} disabled={testing} className="px-4 py-2 text-sm bg-gray-100 rounded-lg disabled:opacity-50">
             {testing ? 'Testing...' : 'Test Connection'}
           </button>
-          <button
-            onClick={saveConfig}
-            disabled={saving}
-            className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Configuration'}
+          <button onClick={saveConfig} disabled={saving} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg disabled:opacity-50">
+            {saving ? 'Saving...' : 'Save'}
           </button>
         </div>
       </div>
 
-      {/* Test Result */}
       {testResult && (
         <div className={`p-4 rounded-lg ${testResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
           <div className={`text-sm font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
             {testResult.success ? 'Connection Successful' : 'Connection Failed'}
           </div>
-          <div className={`text-sm ${testResult.success ? 'text-green-700' : 'text-red-700'}`}>
-            {testResult.message}
+          <div className={`text-sm ${testResult.success ? 'text-green-700' : 'text-red-700'}`}>{testResult.message}</div>
+        </div>
+      )}
+
+      {/* Current Model Info */}
+      {modelDetails && (
+        <div className="bg-white rounded-xl border p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-medium">Current Model</h2>
+            <span className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">{modelDetails.id}</span>
+          </div>
+          <p className="text-sm text-gray-600 mb-4">{modelDetails.description}</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <div className="text-xs text-gray-500">Context Window</div>
+              <div className="text-sm font-medium">{(modelDetails.contextWindow / 1000).toFixed(0)}K tokens</div>
+            </div>
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <div className="text-xs text-gray-500">Max Output</div>
+              <div className="text-sm font-medium">{(modelDetails.maxOutputTokens / 1000).toFixed(0)}K tokens</div>
+            </div>
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <div className="text-xs text-gray-500">Input Price</div>
+              <div className="text-sm font-medium">${modelDetails.inputPrice}/1M tokens</div>
+            </div>
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <div className="text-xs text-gray-500">Output Price</div>
+              <div className="text-sm font-medium">${modelDetails.outputPrice}/1M tokens</div>
+            </div>
+          </div>
+          <div className="flex gap-4 mt-4">
+            {modelDetails.reasoning && <span className="text-xs px-2 py-1 bg-purple-100 text-purple-700 rounded">Reasoning</span>}
+            {modelDetails.streaming && <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded">Streaming</span>}
+            {modelDetails.functionCalling && <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded">Functions</span>}
+            {modelDetails.structuredOutputs && <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded">Structured Output</span>}
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Provider Settings */}
-        <div className="bg-white rounded-xl border p-6 space-y-4">
-          <h2 className="text-lg font-medium">Provider Settings</h2>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Provider</label>
-            <select
-              value={config?.provider || ''}
-              onChange={(e) => updateConfig('provider', e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            >
-              {providers.map((p) => (
-                <option key={p.id} value={p.id} disabled={!p.available}>
-                  {p.name} {!p.available && '(Not configured)'}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Model</label>
-            <select
-              value={config?.model || ''}
-              onChange={(e) => updateConfig('model', e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            >
-              {models.filter(m => m.type === 'text').map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Temperature: {config?.temperature || 0.7}
-            </label>
-            <input
-              type="range"
-              min="0"
-              max="2"
-              step="0.1"
-              value={config?.temperature || 0.7}
-              onChange={(e) => updateConfig('temperature', parseFloat(e.target.value))}
-              className="w-full"
-            />
-            <div className="flex justify-between text-xs text-gray-500">
-              <span>Precise (0)</span>
-              <span>Creative (2)</span>
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Max Tokens</label>
-            <input
-              type="number"
-              value={config?.maxTokens || 1000}
-              onChange={(e) => updateConfig('maxTokens', parseInt(e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            />
-          </div>
+      {/* Usage Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-white rounded-xl border p-4">
+          <div className="text-xs text-gray-500">Today's Cost</div>
+          <div className="text-xl font-bold text-blue-600">{formatCost(todayCost)}</div>
         </div>
-
-        {/* Fallback Settings */}
-        <div className="bg-white rounded-xl border p-6 space-y-4">
-          <h2 className="text-lg font-medium">Fallback Provider</h2>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Fallback Provider</label>
-            <select
-              value={config?.fallbackProvider || ''}
-              onChange={(e) => updateConfig('fallbackProvider', e.target.value || undefined)}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            >
-              <option value="">None</option>
-              {providers.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Fallback Model</label>
-            <select
-              value={config?.fallbackModel || ''}
-              onChange={(e) => updateConfig('fallbackModel', e.target.value || undefined)}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            >
-              <option value="">None</option>
-              {models.filter(m => m.type === 'text').map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-          </div>
+        <div className="bg-white rounded-xl border p-4">
+          <div className="text-xs text-gray-500">Today's Tokens</div>
+          <div className="text-xl font-bold">{formatTokens(usageStats?.totalTokens || 0)}</div>
         </div>
-
-        {/* Retry Policy */}
-        <div className="bg-white rounded-xl border p-6 space-y-4">
-          <h2 className="text-lg font-medium">Retry Policy</h2>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Max Retries</label>
-            <input
-              type="number"
-              value={config?.retryPolicy?.maxRetries || 3}
-              onChange={(e) => updateRetryPolicy('maxRetries', parseInt(e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Retry Delay (ms)</label>
-            <input
-              type="number"
-              value={config?.retryPolicy?.retryDelay || 1000}
-              onChange={(e) => updateRetryPolicy('retryDelay', parseInt(e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Backoff Multiplier</label>
-            <input
-              type="number"
-              step="0.1"
-              value={config?.retryPolicy?.backoffMultiplier || 2}
-              onChange={(e) => updateRetryPolicy('backoffMultiplier', parseFloat(e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            />
-          </div>
+        <div className="bg-white rounded-xl border p-4">
+          <div className="text-xs text-gray-500">Requests</div>
+          <div className="text-xl font-bold">{usageStats?.requests || 0}</div>
         </div>
-
-        {/* Limits */}
-        <div className="bg-white rounded-xl border p-6 space-y-4">
-          <h2 className="text-lg font-medium">Limits</h2>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Daily Token Limit</label>
-            <input
-              type="number"
-              value={config?.limits?.dailyTokenLimit || 100000}
-              onChange={(e) => updateLimits('dailyTokenLimit', parseInt(e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Daily Cost Limit (cents)</label>
-            <input
-              type="number"
-              value={config?.limits?.dailyCostLimit || 1000}
-              onChange={(e) => updateLimits('dailyCostLimit', parseInt(e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Requests per Minute</label>
-            <input
-              type="number"
-              value={config?.limits?.requestsPerMinute || 60}
-              onChange={(e) => updateLimits('requestsPerMinute', parseInt(e.target.value))}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            />
-          </div>
+        <div className="bg-white rounded-xl border p-4">
+          <div className="text-xs text-gray-500">Daily Budget</div>
+          <div className="text-xl font-bold">{formatCost(dailyRemaining)} left</div>
         </div>
       </div>
 
-      {/* Usage Stats */}
-      {usageStats && (
-        <div className="bg-white rounded-xl border p-6">
-          <h2 className="text-lg font-medium mb-4">Usage Statistics</h2>
-          <div className="grid grid-cols-3 gap-4 mb-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">{usageStats.totalTokens.toLocaleString()}</div>
-              <div className="text-sm text-gray-500">Total Tokens</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">${(usageStats.totalCost / 100).toFixed(2)}</div>
-              <div className="text-sm text-gray-500">Total Cost</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold text-purple-600">{usageStats.requests}</div>
-              <div className="text-sm text-gray-500">Requests</div>
-            </div>
-          </div>
-          {Object.keys(usageStats.byModel).length > 0 && (
-            <div>
-              <div className="text-sm font-medium text-gray-700 mb-2">By Model</div>
-              <div className="space-y-2">
-                {Object.entries(usageStats.byModel).map(([model, stats]: [string, any]) => (
-                  <div key={model} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
-                    <span className="text-sm font-medium">{model}</span>
-                    <span className="text-sm text-gray-500">
-                      {stats.tokens.toLocaleString()} tokens · ${(stats.cost / 100).toFixed(2)} · {stats.requests} requests
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+      {/* Budget Progress */}
+      <div className="bg-white rounded-xl border p-4">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-sm font-medium">Daily Budget Usage</span>
+          <span className="text-sm text-gray-500">{dailyPercent.toFixed(1)}%</span>
         </div>
-      )}
+        <div className="w-full bg-gray-200 rounded-full h-2">
+          <div
+            className={`h-2 rounded-full ${dailyPercent > 80 ? 'bg-red-500' : dailyPercent > 50 ? 'bg-yellow-500' : 'bg-green-500'}`}
+            style={{ width: `${dailyPercent}%` }}
+          />
+        </div>
+        <div className="flex justify-between text-xs text-gray-500 mt-1">
+          <span>{formatCost(todayCost)} spent</span>
+          <span>{formatCost(dailyBudget)} limit</span>
+        </div>
+      </div>
+
+      {/* Configuration */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl border p-6 space-y-4">
+          <h2 className="text-lg font-medium">Model Settings</h2>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Model</label>
+            <select value={config?.model || ''} onChange={(e) => setConfig({ ...config!, model: e.target.value })} className="w-full px-3 py-2 border rounded-lg text-sm">
+              <option value="gpt-5.4-mini">GPT-5.4 Mini — $0.75/$4.50 per 1M tokens</option>
+              <option value="gpt-5.4">GPT-5.4 — $2.50/$10.00 per 1M tokens</option>
+              <option value="gpt-4o">GPT-4o — $2.50/$10.00 per 1M tokens</option>
+              <option value="gpt-4o-mini">GPT-4o Mini — $0.15/$0.60 per 1M tokens</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Temperature: {config?.temperature || 0.7}</label>
+            <input type="range" min="0" max="2" step="0.1" value={config?.temperature || 0.7}
+              onChange={(e) => setConfig({ ...config!, temperature: parseFloat(e.target.value) })} className="w-full" />
+            <div className="flex justify-between text-xs text-gray-500"><span>Precise (0)</span><span>Creative (2)</span></div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Max Tokens</label>
+            <input type="number" value={config?.maxTokens || 2000}
+              onChange={(e) => setConfig({ ...config!, maxTokens: parseInt(e.target.value) })} className="w-full px-3 py-2 border rounded-lg text-sm" />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border p-6 space-y-4">
+          <h2 className="text-lg font-medium">Budget Limits</h2>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Daily Cost Limit (cents)</label>
+            <input type="number" value={config?.limits?.dailyCostLimit || 20}
+              onChange={(e) => setConfig({ ...config!, limits: { ...config!.limits, dailyCostLimit: parseInt(e.target.value) } })}
+              className="w-full px-3 py-2 border rounded-lg text-sm" />
+            <div className="text-xs text-gray-500 mt-1">Current: ${((config?.limits?.dailyCostLimit || 20) / 100).toFixed(2)}/day</div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Cost Limit (cents)</label>
+            <input type="number" value={config?.limits?.dailyCostLimit || 500}
+              onChange={(e) => setConfig({ ...config!, limits: { ...config!.limits, dailyCostLimit: parseInt(e.target.value) } })}
+              className="w-full px-3 py-2 border rounded-lg text-sm" />
+            <div className="text-xs text-gray-500 mt-1">Current: ${((config?.limits?.dailyCostLimit || 500) / 100).toFixed(2)}/month</div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Requests per Minute</label>
+            <input type="number" value={config?.limits?.requestsPerMinute || 60}
+              onChange={(e) => setConfig({ ...config!, limits: { ...config!.limits, requestsPerMinute: parseInt(e.target.value) } })}
+              className="w-full px-3 py-2 border rounded-lg text-sm" />
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
