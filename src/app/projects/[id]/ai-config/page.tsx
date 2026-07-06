@@ -58,7 +58,7 @@ export default function AIConfigPage() {
     try {
       const [configRes, modelRes, usageRes] = await Promise.all([
         fetchJson<{ data?: AIConfig }>(`${API_URL}/api/ai/config/brand/${brandId}`),
-        fetchJson<{ data?: ModelDetails }>(`${API_URL}/api/ai/models/${configRes?.data?.model || 'gpt-5.4-mini'}`),
+        fetchJson<{ data?: ModelDetails }>(`${API_URL}/api/ai/config/models/${configRes?.data?.model || 'gpt-5.4-mini'}`),
         fetchJson<{ data?: UsageStats }>(`${API_URL}/api/ai/config/brand/${brandId}/usage`),
       ])
       setConfig(configRes.data || null)
