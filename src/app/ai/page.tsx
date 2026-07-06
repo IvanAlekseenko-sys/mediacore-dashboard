@@ -50,10 +50,20 @@ export default function AIProviders() {
                 </div>
                 <div className="flex items-center gap-3">
                   {p.available ? (
-                    <span className="flex items-center gap-1.5 text-[12px] font-medium text-emerald-600">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      Active
-                    </span>
+                    projects.length > 0 ? (
+                      <Link
+                        href={`/projects/${projects[0].id}/ai-config`}
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-emerald-600 bg-emerald-50 rounded-lg hover:bg-emerald-100 transition-colors cursor-pointer"
+                      >
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        Active · Configure
+                      </Link>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-[12px] font-medium text-emerald-600">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        Active
+                      </span>
+                    )
                   ) : projects.length > 0 ? (
                     <Link
                       href={`/projects/${projects[0].id}/ai-config`}
