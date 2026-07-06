@@ -67,11 +67,11 @@ export default function ProjectDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
-        <StatCard label="Pending Review" value={pending} color="yellow" />
-        <StatCard label="Approved" value={approved} color="blue" />
-        <StatCard label="Published" value={published} color="green" />
-        <StatCard label="Failed" value={failed} color="red" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatCard label="Pending Review" value={pending} color="yellow" href={`/projects/${brandId}/content?status=pending_review`} />
+        <StatCard label="Approved" value={approved} color="blue" href={`/projects/${brandId}/content?status=approved`} />
+        <StatCard label="Published" value={published} color="green" href={`/projects/${brandId}/content?status=published`} />
+        <StatCard label="Failed" value={failed} color="red" href={`/projects/${brandId}/content?status=failed`} />
       </div>
 
       <div className="grid grid-cols-2 gap-5">

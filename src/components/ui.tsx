@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
+import Link from 'next/link'
 
-export function StatCard({ label, value, color = 'slate', icon }: { label: string; value: string | number; color?: string; icon?: ReactNode }) {
+export function StatCard({ label, value, color = 'slate', icon, href }: { label: string; value: string | number; color?: string; icon?: ReactNode; href?: string }) {
   const colors: Record<string, string> = {
     slate: 'text-slate-900',
     green: 'text-emerald-600',
@@ -8,8 +9,9 @@ export function StatCard({ label, value, color = 'slate', icon }: { label: strin
     blue: 'text-indigo-600',
     red: 'text-rose-500',
   }
-  return (
-    <div className="bg-white rounded-xl border border-slate-200 p-5 hover:shadow-sm transition-shadow">
+
+  const content = (
+    <div className={`bg-white rounded-xl border border-slate-200 p-5 transition-all ${href ? 'hover:shadow-md hover:border-slate-300 hover:-translate-y-0.5 cursor-pointer' : 'hover:shadow-sm'}`}>
       <div className="flex items-center justify-between mb-2">
         <span className="text-[13px] font-medium text-slate-500">{label}</span>
         {icon && <span className="text-slate-400">{icon}</span>}
@@ -17,6 +19,16 @@ export function StatCard({ label, value, color = 'slate', icon }: { label: strin
       <div className={`text-2xl font-bold ${colors[color] || colors.slate}`}>{value}</div>
     </div>
   )
+
+  if (href) {
+    return (
+      <Link href={href} className="block focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 rounded-xl" role="button" aria-label={`${label}: ${value}`}>
+        {content}
+      </Link>
+    )
+  }
+
+  return content
 }
 
 export function StatusBadge({ status }: { status: string }) {

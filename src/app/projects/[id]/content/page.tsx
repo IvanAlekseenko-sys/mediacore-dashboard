@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
@@ -11,10 +11,11 @@ import { formatRelative } from '@/lib/utils'
 
 export default function ContentList() {
   const params = useParams()
+  const searchParams = useSearchParams()
   const brandId = params.id as string
   const [content, setContent] = useState<any[]>([])
   const [brand, setBrand] = useState<any>(null)
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState(searchParams.get('status') || 'all')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -58,6 +59,14 @@ export default function ContentList() {
           </button>
         ))}
       </div>
+
+      {filter !== 'all' && (
+        <div className="flex items-center gap-2 text-[12px] text-slate-500">
+          <span>Filtered by:</span>
+          <StatusBadge status={filter} />
+          <button onClick={() => setFilter('all')} className="text-indigo-600 hover:text-indigo-700">Clear filter</button>
+        </div>
+      )}
 
       {loading ? (
         <div className="text-center py-16 text-slate-400 text-[13px]">Loading...</div>
