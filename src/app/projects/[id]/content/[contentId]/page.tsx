@@ -63,6 +63,7 @@ export default function ContentEditor() {
   const category = content?.metadata?.category || ''
   const hashtags: string[] = content?.metadata?.hashtags || []
   const headline = content?.metadata?.headline || content?.title || ''
+  const imageUrls: string[] = content?.metadata?.imageUrls || []
 
   if (loading) return <div className="flex items-center justify-center h-64 text-slate-400 text-[13px]">Loading...</div>
 
@@ -155,39 +156,62 @@ export default function ContentEditor() {
                 <span className="text-[11px] text-slate-400">{activeSlide + 1} / {slides.length}</span>
               </div>
 
-              {/* Slide Preview */}
-              <div className="aspect-[4/5] bg-gradient-to-br from-slate-900 to-slate-800 p-6 flex flex-col justify-between relative">
-                {countryFlag && (
-                  <div className="absolute top-4 left-4 text-3xl">{countryFlag}</div>
+              {/* Slide Preview with Image */}
+              <div className="aspect-[4/5] relative overflow-hidden">
+                {/* Background Image */}
+                {imageUrls[activeSlide] ? (
+                  <img
+                    src={imageUrls[activeSlide]}
+                    alt={`Slide ${activeSlide + 1}`}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : imageUrls[0] ? (
+                  <img
+                    src={imageUrls[0]}
+                    alt="Slide background"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-slate-900 to-slate-800" />
                 )}
-                <div className="mt-8">
-                  {slides[activeSlide]?.type === 'cta' ? (
-                    <div className="text-center">
-                      <div className="text-[18px] font-bold text-white mb-2">{slides[activeSlide].text}</div>
-                      <div className="text-[14px] text-indigo-400 font-semibold">FOLLOW</div>
-                      <div className="text-[12px] text-slate-400 mt-2">DAILY GLOBE FACTS</div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="text-[20px] font-bold text-white leading-tight">
-                        {slides[activeSlide]?.emphasis || slides[activeSlide]?.text}
-                      </div>
-                      {slides[activeSlide]?.support && (
-                        <div className="text-[13px] text-slate-300 mt-3 leading-relaxed">
-                          {slides[activeSlide].support}
-                        </div>
-                      )}
-                    </>
+
+                {/* Gradient Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
+
+                {/* Content Overlay */}
+                <div className="absolute inset-0 p-6 flex flex-col justify-between">
+                  {countryFlag && (
+                    <div className="text-3xl">{countryFlag}</div>
                   )}
-                </div>
-                <div className="text-[11px] text-slate-500 text-right">
-                  {activeSlide + 1}/{slides.length}
+                  <div className="mt-8">
+                    {slides[activeSlide]?.type === 'cta' ? (
+                      <div className="text-center">
+                        <div className="text-[18px] font-bold text-white mb-2">{slides[activeSlide].text}</div>
+                        <div className="text-[14px] text-indigo-400 font-semibold">FOLLOW</div>
+                        <div className="text-[12px] text-slate-300 mt-2">DAILY GLOBE FACTS</div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="text-[20px] font-bold text-white leading-tight drop-shadow-lg">
+                          {slides[activeSlide]?.emphasis || slides[activeSlide]?.text}
+                        </div>
+                        {slides[activeSlide]?.support && (
+                          <div className="text-[13px] text-white/90 mt-3 leading-relaxed drop-shadow">
+                            {slides[activeSlide].support}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-white/50 text-right">
+                    {activeSlide + 1}/{slides.length}
+                  </div>
                 </div>
               </div>
 
               {/* Slide Navigation */}
               <div className="p-3 flex gap-2">
-                {slides.map((_, i) => (
+                {slides.map((slide, i) => (
                   <button
                     key={i}
                     onClick={() => setActiveSlide(i)}
@@ -197,8 +221,8 @@ export default function ContentEditor() {
                         : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                     }`}
                   >
-                    {slides[i]?.type === 'intro' ? 'Intro' :
-                     slides[i]?.type === 'cta' ? 'CTA' : `Slide ${i + 1}`}
+                    {slide.type === 'intro' ? 'Intro' :
+                     slide.type === 'cta' ? 'CTA' : `Slide ${i + 1}`}
                   </button>
                 ))}
               </div>
