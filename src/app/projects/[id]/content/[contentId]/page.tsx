@@ -156,56 +156,89 @@ export default function ContentEditor() {
                 <span className="text-[11px] text-slate-400">{activeSlide + 1} / {slides.length}</span>
               </div>
 
-              {/* Slide Preview with Image */}
-              <div className="aspect-[4/5] relative overflow-hidden">
+              {/* Slide Preview — matches Daily Globe Facts production */}
+              <div className="aspect-[4/5] relative overflow-hidden bg-[#0d1b2a]">
                 {/* Background Image */}
                 {imageUrls[activeSlide] ? (
-                  <img
-                    src={imageUrls[activeSlide]}
-                    alt={`Slide ${activeSlide + 1}`}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
+                  <img src={imageUrls[activeSlide]} alt="" className="absolute inset-0 w-full h-full object-cover" />
                 ) : imageUrls[0] ? (
-                  <img
-                    src={imageUrls[0]}
-                    alt="Slide background"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="absolute inset-0 bg-gradient-to-br from-slate-900 to-slate-800" />
-                )}
+                  <img src={imageUrls[0]} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                ) : null}
 
-                {/* Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/40" />
+                {/* Gradient overlays — exact from Daily Globe Facts */}
+                <div className="absolute inset-0" style={{
+                  background: 'linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 350px, rgba(0,0,0,0) 850px, rgba(0,0,0,0.85) 100%)'
+                }} />
+                <div className="absolute inset-x-0" style={{
+                  top: '26%', height: '37%',
+                  background: 'rgba(0,0,0,0.25)'
+                }} />
 
-                {/* Content Overlay */}
-                <div className="absolute inset-0 p-6 flex flex-col justify-between">
-                  {countryFlag && (
-                    <div className="text-3xl">{countryFlag}</div>
-                  )}
-                  <div className="mt-8">
-                    {slides[activeSlide]?.type === 'cta' ? (
-                      <div className="text-center">
-                        <div className="text-[18px] font-bold text-white mb-2">{slides[activeSlide].text}</div>
-                        <div className="text-[14px] text-indigo-400 font-semibold">FOLLOW</div>
-                        <div className="text-[12px] text-slate-300 mt-2">DAILY GLOBE FACTS</div>
+                {/* Branding — globe icon + text, top-left (production position) */}
+                <div className="absolute top-[48px] left-[60px] flex items-center gap-2" style={{ opacity: 0.8 }}>
+                  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="1.5">
+                    <circle cx="14" cy="14" r="12" />
+                    <ellipse cx="14" cy="14" rx="12" ry="3" />
+                    <ellipse cx="14" cy="14" rx="4" ry="12" />
+                  </svg>
+                  <span className="text-white text-[15px] font-bold tracking-wide" style={{ fontFamily: 'Montserrat, sans-serif' }}>
+                    DAILY GLOBE FACTS
+                  </span>
+                </div>
+
+                {/* Slide content — centered, matching production layout */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-[60px]">
+                  {slides[activeSlide]?.type === 'intro' ? (
+                    <>
+                      {/* Intro: headline centered, location below */}
+                      <div className="text-white text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 'clamp(24px, 5vw, 42px)', lineHeight: 1.15, maxWidth: '85%' }}>
+                        {(slides[activeSlide].text || '').toUpperCase()}
                       </div>
-                    ) : (
-                      <>
-                        <div className="text-[20px] font-bold text-white leading-tight drop-shadow-lg">
-                          {slides[activeSlide]?.emphasis || slides[activeSlide]?.text}
+                      {slides[activeSlide]?.emphasis && (
+                        <div className="mt-4 text-white/70 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 400, fontSize: '14px' }}>
+                          {(slides[activeSlide].emphasis || '').toUpperCase()}
                         </div>
-                        {slides[activeSlide]?.support && (
-                          <div className="text-[13px] text-white/90 mt-3 leading-relaxed drop-shadow">
-                            {slides[activeSlide].support}
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-white/50 text-right">
-                    {activeSlide + 1}/{slides.length}
-                  </div>
+                      )}
+                      <div className="absolute bottom-[80px] text-white/45 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 400, fontSize: '12px' }}>
+                        SWIPE FOR MORE →
+                      </div>
+                    </>
+                  ) : slides[activeSlide]?.type === 'cta' ? (
+                    /* CTA slide — semi-transparent band + text stack */
+                    <>
+                      <div className="absolute inset-x-0 flex flex-col items-center justify-center" style={{ top: '25%', height: '50%', background: 'rgba(0,0,0,0.6)' }}>
+                        <div className="text-white/70 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 400, fontSize: '16px' }}>
+                          DISCOVER MORE HIDDEN PLACES
+                        </div>
+                        <div className="text-white text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: '36px' }}>
+                          FOLLOW
+                        </div>
+                        <div className="text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: '30px', color: '#4FC3F7' }}>
+                          DAILY GLOBE FACTS
+                        </div>
+                        <div className="text-white/50 text-center mt-3" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 400, fontSize: '13px' }}>
+                          NEW EXTRAORDINARY PLACES EVERY DAY
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    /* Fact slide — emphasis centered, support below */
+                    <>
+                      <div className="text-white text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 'clamp(20px, 4vw, 38px)', lineHeight: 1.15, maxWidth: '85%' }}>
+                        {(slides[activeSlide]?.emphasis || slides[activeSlide]?.text || '').toUpperCase()}
+                      </div>
+                      {slides[activeSlide]?.support && (
+                        <div className="mt-4 text-white/80 text-center" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 400, fontSize: '14px', lineHeight: 1.4, maxWidth: '80%' }}>
+                          {slides[activeSlide].support}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {/* Slide counter — bottom-right, production position */}
+                <div className="absolute bottom-[60px] right-[60px] text-white/35" style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 400, fontSize: '14px' }}>
+                  {activeSlide + 1}/{slides.length}
                 </div>
               </div>
 
