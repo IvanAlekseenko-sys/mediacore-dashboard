@@ -5,14 +5,22 @@ import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
 import { demoProviders } from '@/lib/demo'
 import { Card, DemoBanner } from '@/components/ui'
+import Link from 'next/link'
 
 export default function AIProviders() {
   const [providers, setProviders] = useState<any[]>(IS_CONFIGURED ? [] : demoProviders)
+  const [projects, setProjects] = useState<any[]>([])
   const [loading, setLoading] = useState(IS_CONFIGURED)
 
   useEffect(() => {
     if (!IS_CONFIGURED) { setLoading(false); return }
-    fetchJson<{ data?: any[] }>(`${API_URL}/api/ai/providers`).then((d) => setProviders(d.data || [])).finally(() => setLoading(false))
+    Promise.all([
+      fetchJson<{ data?: any[] }>(`${API_URL}/api/ai/providers`),
+      fetchJson<{ data?: any[] }>(`${API_URL}/api/projects`),
+    ]).then(([providersRes, projectsRes]) => {
+      setProviders(providersRes.data || [])
+      setProjects(projectsRes.data || [])
+    }).finally(() => setLoading(false))
   }, [])
 
   return (
@@ -46,10 +54,17 @@ export default function AIProviders() {
                       <span className="w-2 h-2 rounded-full bg-emerald-500" />
                       Active
                     </span>
-                  ) : (
-                    <button className="px-3 py-1.5 text-[12px] font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors">
+                  ) : projects.length > 0 ? (
+                    <Link
+                      href={`/projects/${projects[0].id}/ai-config`}
+                      className="px-3 py-1.5 text-[12px] font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
+                    >
                       Configure
-                    </button>
+                    </Link>
+                  ) : (
+                    <span className="px-3 py-1.5 text-[12px] font-medium text-slate-400 bg-slate-50 rounded-lg">
+                      No projects
+                    </span>
                   )}
                 </div>
               </div>

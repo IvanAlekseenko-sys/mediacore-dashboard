@@ -1,0 +1,201 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { API_URL } from '@/lib/config'
+import { fetchJson } from '@/lib/fetch'
+
+interface Prompt {
+  id: string
+  name: string
+  system_prompt: string
+  user_prompt: string
+  variables: { name: string; type: string; description?: string }[]
+}
+
+export default function GenerateContent() {
+  const params = useParams()
+  const router = useRouter()
+  const brandId = params.id as string
+  const [prompts, setPrompts] = useState<Prompt[]>([])
+  const [selectedPrompt, setSelectedPrompt] = useState<string>('')
+  const [variables, setVariables] = useState<Record<string, string>>({})
+  const [generating, setGenerating] = useState(false)
+  const [result, setResult] = useState<any>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const loadPrompts = async () => {
+      try {
+        const res = await fetchJson<{ data?: Prompt[] }>(`${API_URL}/api/prompts/brand/${brandId}`)
+        setPrompts(res.data || [])
+        if (res.data && res.data.length > 0) {
+          setSelectedPrompt(res.data[0].id)
+        }
+      } catch (e) { console.error(e) } finally { setLoading(false) }
+    }
+    loadPrompts()
+  }, [brandId])
+
+  const selectedPromptData = prompts.find(p => p.id === selectedPrompt)
+
+  const generate = async () => {
+    if (!selectedPrompt) {
+      setError('Please select a prompt')
+      return
+    }
+
+    setGenerating(true)
+    setError(null)
+    setResult(null)
+
+    try {
+      // Build topic from variables
+      const topic = Object.values(variables).join(' ')
+
+      const res = await fetch(`${API_URL}/api/content/brand/${brandId}/generate-now`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic: topic || 'Interesting geography fact' })
+      })
+
+      const data = await res.json()
+
+      if (data.success) {
+        setResult(data.data)
+      } else {
+        setError(data.error || 'Generation failed')
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Network error')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  if (loading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading...</div>
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <Link href={`/projects/${brandId}`} className="text-slate-400 hover:text-slate-600">← Back</Link>
+        <h1 className="text-xl font-semibold">Generate Content</h1>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Configuration */}
+        <div className="bg-white rounded-xl border p-6 space-y-4">
+          <h2 className="text-lg font-medium">Configuration</h2>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Select Prompt</label>
+            <select
+              value={selectedPrompt}
+              onChange={(e) => setSelectedPrompt(e.target.value)}
+              className="w-full px-3 py-2 border rounded-lg text-sm"
+            >
+              {prompts.length === 0 ? (
+                <option value="">No prompts available</option>
+              ) : (
+                prompts.map(p => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))
+              )}
+            </select>
+          </div>
+
+          {selectedPromptData && selectedPromptData.variables?.length > 0 && (
+            <div className="space-y-3">
+              <label className="block text-sm font-medium text-gray-700">Variables</label>
+              {selectedPromptData.variables.map(v => (
+                <div key={v.name}>
+                  <label className="block text-xs text-gray-500 mb-1">{v.description || v.name}</label>
+                  <input
+                    value={variables[v.name] || ''}
+                    onChange={(e) => setVariables({ ...variables, [v.name]: e.target.value })}
+                    placeholder={v.name}
+                    className="w-full px-3 py-2 border rounded-lg text-sm"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {prompts.length === 0 && (
+            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <p className="text-sm text-yellow-700">
+                No prompts configured.{' '}
+                <Link href={`/projects/${brandId}/prompts`} className="underline">
+                  Create a prompt first
+                </Link>
+              </p>
+            </div>
+          )}
+
+          <button
+            onClick={generate}
+            disabled={generating || !selectedPrompt}
+            className="w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {generating ? 'Generating...' : 'Generate Content'}
+          </button>
+
+          {error && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-sm text-red-700">{error}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Result */}
+        <div className="bg-white rounded-xl border p-6">
+          <h2 className="text-lg font-medium mb-4">Result</h2>
+
+          {result ? (
+            <div className="space-y-4">
+              <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                <p className="text-sm text-green-700 font-medium">Content generated successfully!</p>
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">Status</label>
+                <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-700 rounded-full">
+                  {result.status || 'pending_review'}
+                </span>
+              </div>
+
+              <div>
+                <label className="block text-xs text-gray-500 mb-1">Content</label>
+                <div className="p-3 bg-gray-50 rounded-lg text-sm whitespace-pre-wrap max-h-64 overflow-y-auto">
+                  {result.body || 'No content generated'}
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Link
+                  href={`/projects/${brandId}/content/${result.id}`}
+                  className="flex-1 px-4 py-2 text-sm text-center bg-gray-100 rounded-lg hover:bg-gray-200"
+                >
+                  View Content
+                </Link>
+                <Link
+                  href={`/projects/${brandId}/content`}
+                  className="flex-1 px-4 py-2 text-sm text-center bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                >
+                  Go to Content
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center text-gray-400 py-12">
+              <div className="text-4xl mb-3">✨</div>
+              <p className="text-sm">Configure and generate content</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
