@@ -56,12 +56,15 @@ export default function AIConfigPage() {
 
   const loadData = async () => {
     try {
-      const [configRes, modelRes, usageRes] = await Promise.all([
-        fetchJson<{ data?: AIConfig }>(`${API_URL}/api/ai/config/brand/${brandId}`),
-        fetchJson<{ data?: ModelDetails }>(`${API_URL}/api/ai/config/models/${configRes?.data?.model || 'gpt-5.4-mini'}`),
+      const configRes = await fetchJson<{ data?: AIConfig }>(`${API_URL}/api/ai/config/brand/${brandId}`)
+      const config = configRes.data
+      setConfig(config || null)
+
+      const modelId = config?.model || 'gpt-5.4-mini'
+      const [modelRes, usageRes] = await Promise.all([
+        fetchJson<{ data?: ModelDetails }>(`${API_URL}/api/ai/config/models/${modelId}`),
         fetchJson<{ data?: UsageStats }>(`${API_URL}/api/ai/config/brand/${brandId}/usage`),
       ])
-      setConfig(configRes.data || null)
       setModelDetails(modelRes.data || null)
       setUsageStats(usageRes.data || null)
     } catch (e) { console.error(e) } finally { setLoading(false) }
