@@ -128,6 +128,25 @@ const translations: Record<Locale, Record<string, string>> = {
     'generic.back': '← Back',
     'generic.error': 'An error occurred',
     'generic.success': 'Success',
+
+    // Settings
+    'settings.title': 'Settings',
+    'settings.subtitle': 'Platform and user configuration',
+    'settings.general': 'General',
+    'settings.generalDesc': 'Language, display, and formatting preferences',
+    'settings.language': 'Language',
+    'settings.theme': 'Theme',
+    'settings.density': 'Interface Density',
+    'settings.dateFormat': 'Date Format',
+    'settings.timeFormat': 'Time Format',
+    'settings.notifications': 'Notifications',
+    'settings.notificationsDesc': 'Configure how you receive updates',
+    'settings.emailNotifications': 'Email Notifications',
+    'settings.pushNotifications': 'Push Notifications',
+    'settings.backend': 'Backend Connection',
+    'settings.backendDesc': 'API server configuration',
+    'settings.platform': 'Platform',
+    'settings.platformDesc': 'System information',
   },
 
   ru: {
@@ -257,6 +276,25 @@ const translations: Record<Locale, Record<string, string>> = {
     'generic.back': '← Назад',
     'generic.error': 'Произошла ошибка',
     'generic.success': 'Успешно',
+
+    // Settings
+    'settings.title': 'Настройки',
+    'settings.subtitle': 'Конфигурация платформы и пользователя',
+    'settings.general': 'Общие',
+    'settings.generalDesc': 'Язык, отображение и форматирование',
+    'settings.language': 'Язык',
+    'settings.theme': 'Тема',
+    'settings.density': 'Плотность интерфейса',
+    'settings.dateFormat': 'Формат даты',
+    'settings.timeFormat': 'Формат времени',
+    'settings.notifications': 'Уведомления',
+    'settings.notificationsDesc': 'Настройте способ получения обновлений',
+    'settings.emailNotifications': 'Email уведомления',
+    'settings.pushNotifications': 'Push уведомления',
+    'settings.backend': 'Подключение к серверу',
+    'settings.backendDesc': 'Конфигурация API сервера',
+    'settings.platform': 'Платформа',
+    'settings.platformDesc': 'Информация о системе',
   },
 }
 
