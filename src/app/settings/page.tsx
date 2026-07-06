@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Card, DemoBanner } from '@/components/ui'
 import { IS_CONFIGURED, API_URL } from '@/lib/config'
 import { usePreferences, type Theme, type DateFormat, type TimeFormat, type Density } from '@/contexts/PreferencesContext'
@@ -10,6 +10,7 @@ import { LanguageSelector } from '@/components/LanguageSelector'
 export default function Settings() {
   const { preferences, updatePreference } = usePreferences()
   const { t } = useI18n()
+  const [showAdvanced, setShowAdvanced] = useState(false)
 
   const applyTheme = (newTheme: Theme) => {
     updatePreference('theme', newTheme)
@@ -58,9 +59,9 @@ export default function Settings() {
                       : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                   }`}
                 >
-                  {theme === 'light' && '☀️ Light'}
-                  {theme === 'dark' && '🌙 Dark'}
-                  {theme === 'system' && '💻 System'}
+                  {theme === 'light' && t('settings.themeLight')}
+                  {theme === 'dark' && t('settings.themeDark')}
+                  {theme === 'system' && t('settings.themeSystem')}
                 </button>
               ))}
             </div>
@@ -79,7 +80,7 @@ export default function Settings() {
                       : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                   }`}
                 >
-                  {density === 'comfortable' ? '📐 Comfortable' : '📏 Compact'}
+                  {density === 'comfortable' ? t('settings.densityComfortable') : t('settings.densityCompact')}
                 </button>
               ))}
             </div>
@@ -105,8 +106,8 @@ export default function Settings() {
                 onChange={(e) => updatePreference('timeFormat', e.target.value as TimeFormat)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500"
               >
-                <option value="24hour">24-hour (14:30)</option>
-                <option value="12hour">12-hour (2:30 PM)</option>
+                <option value="24hour">{t('settings.timeFormat24')} (14:30)</option>
+                <option value="12hour">{t('settings.timeFormat12')} (2:30 PM)</option>
               </select>
             </div>
           </div>
@@ -123,7 +124,7 @@ export default function Settings() {
           <label className="flex items-center justify-between cursor-pointer py-2 border-b border-slate-100">
             <div>
               <span className="text-[13px] text-slate-700 font-medium">{t('settings.emailNotifications')}</span>
-              <p className="text-[11px] text-slate-400">Receive updates about content and publishing</p>
+              <p className="text-[11px] text-slate-400">{t('settings.emailNotificationsDesc')}</p>
             </div>
             <input
               type="checkbox"
@@ -135,7 +136,7 @@ export default function Settings() {
           <label className="flex items-center justify-between cursor-pointer py-2">
             <div>
               <span className="text-[13px] text-slate-700 font-medium">{t('settings.pushNotifications')}</span>
-              <p className="text-[11px] text-slate-400">Browser notifications for urgent events</p>
+              <p className="text-[11px] text-slate-400">{t('settings.pushNotificationsDesc')}</p>
             </div>
             <input
               type="checkbox"
@@ -147,42 +148,47 @@ export default function Settings() {
         </div>
       </Card>
 
-      {/* Backend Connection */}
+      {/* Advanced (collapsed by default) */}
       <Card className="p-6 space-y-4">
-        <div>
-          <h2 className="text-[14px] font-semibold text-slate-800">{t('settings.backend')}</h2>
-          <p className="text-[11px] text-slate-400 mt-0.5">{t('settings.backendDesc')}</p>
-        </div>
-        <div>
-          <label className="block text-[12px] font-medium text-slate-600 mb-1.5">API URL</label>
-          <input
-            defaultValue={API_URL || ''}
-            readOnly
-            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[13px] bg-slate-50 text-slate-600"
-          />
-          <p className="text-[11px] text-slate-400 mt-1">Configure in Vercel Dashboard → Settings → Environment Variables</p>
-        </div>
-      </Card>
+        <button
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          className="w-full flex items-center justify-between"
+        >
+          <div className="text-left">
+            <h2 className="text-[14px] font-semibold text-slate-800">{t('settings.advanced')}</h2>
+            <p className="text-[11px] text-slate-400 mt-0.5">{t('settings.advancedDesc')}</p>
+          </div>
+          <svg className={`w-5 h-5 text-slate-400 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
 
-      {/* Platform Info */}
-      <Card className="p-6 space-y-4">
-        <div>
-          <h2 className="text-[14px] font-semibold text-slate-800">{t('settings.platform')}</h2>
-          <p className="text-[11px] text-slate-400 mt-0.5">{t('settings.platformDesc')}</p>
-        </div>
-        <div className="space-y-0">
-          {[
-            { label: 'Framework', value: 'Next.js 15.5.20' },
-            { label: 'Deployment', value: 'Vercel' },
-            { label: 'Version', value: '0.5.0' },
-            { label: 'Environment', value: IS_CONFIGURED ? 'Production' : 'Demo' },
-          ].map((item, i, arr) => (
-            <div key={item.label} className={`flex items-center justify-between py-2.5 ${i < arr.length - 1 ? 'border-b border-slate-100' : ''}`}>
-              <span className="text-[13px] text-slate-600">{item.label}</span>
-              <span className="text-[13px] font-medium text-slate-900">{item.value}</span>
+        {showAdvanced && (
+          <div className="space-y-3 pt-2 border-t border-slate-100">
+            <div>
+              <label className="block text-[12px] font-medium text-slate-600 mb-1.5">{t('settings.apiConnection')}</label>
+              <input
+                defaultValue={API_URL || ''}
+                readOnly
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-[13px] bg-slate-50 text-slate-600"
+              />
+              <p className="text-[11px] text-slate-400 mt-1">{t('settings.apiUrlHint')}</p>
             </div>
-          ))}
-        </div>
+
+            <div className="space-y-0">
+              <div className="flex items-center justify-between py-2.5 border-b border-slate-100">
+                <span className="text-[13px] text-slate-600">{t('settings.version')}</span>
+                <span className="text-[13px] font-medium text-slate-900">0.5.0</span>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <span className="text-[13px] text-slate-600">{t('settings.environment')}</span>
+                <span className={`text-[13px] font-medium ${IS_CONFIGURED ? 'text-emerald-600' : 'text-amber-600'}`}>
+                  {IS_CONFIGURED ? t('settings.environmentProduction') : t('settings.environmentDemo')}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
       </Card>
     </div>
   )
