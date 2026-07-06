@@ -14,7 +14,7 @@ interface AIConfig {
   fallbackProvider?: string
   fallbackModel?: string
   retryPolicy: { maxRetries: number; retryDelay: number; backoffMultiplier: number }
-  limits: { dailyTokenLimit: number; dailyCostLimit: number; requestsPerMinute: number }
+  limits: { dailyTokenLimit: number; dailyCostLimit: number; monthlyCostLimit?: number; requestsPerMinute: number }
 }
 
 interface ModelDetails {
@@ -41,6 +41,22 @@ interface UsageStats {
   byModel: Record<string, { tokens: number; cost: number; requests: number }>
 }
 
+const CREATIVITY_LABELS: Record<number, string> = {
+  0: 'Very Precise',
+  0.3: 'Precise',
+  0.7: 'Balanced',
+  1.2: 'Creative',
+  1.8: 'Very Creative',
+}
+
+function getCreativityLabel(temp: number): string {
+  if (temp <= 0.15) return 'Very Precise'
+  if (temp <= 0.5) return 'Precise'
+  if (temp <= 0.9) return 'Balanced'
+  if (temp <= 1.5) return 'Creative'
+  return 'Very Creative'
+}
+
 export default function AIConfigPage() {
   const params = useParams()
   const brandId = params.id as string
@@ -57,10 +73,10 @@ export default function AIConfigPage() {
   const loadData = async () => {
     try {
       const configRes = await fetchJson<{ data?: AIConfig }>(`${API_URL}/api/ai/config/brand/${brandId}`)
-      const config = configRes.data
-      setConfig(config || null)
+      const cfg = configRes.data
+      setConfig(cfg || null)
 
-      const modelId = config?.model || 'gpt-5.4-mini'
+      const modelId = cfg?.model || 'gpt-5.4-mini'
       const [modelRes, usageRes] = await Promise.all([
         fetchJson<{ data?: ModelDetails }>(`${API_URL}/api/ai/config/models/${modelId}`),
         fetchJson<{ data?: UsageStats }>(`${API_URL}/api/ai/config/brand/${brandId}/usage`),
@@ -96,7 +112,7 @@ export default function AIConfigPage() {
   const formatCost = (cents: number) => {
     const dollars = cents / 100
     if (dollars < 0.01) return '<$0.01'
-    return `$${dollars.toFixed(4)}`
+    return `$${dollars.toFixed(2)}`
   }
 
   const formatTokens = (tokens: number) => {
@@ -108,7 +124,7 @@ export default function AIConfigPage() {
   if (loading) return <div className="flex items-center justify-center h-64 text-gray-500">Loading...</div>
 
   const dailyBudget = config?.limits?.dailyCostLimit || 20
-  const monthlyBudget = config?.limits?.dailyCostLimit || 500
+  const monthlyBudget = config?.limits?.monthlyCostLimit || 500
   const todayCost = usageStats?.totalCost || 0
   const dailyRemaining = Math.max(0, dailyBudget - todayCost)
   const dailyPercent = dailyBudget > 0 ? Math.min(100, (todayCost / dailyBudget) * 100) : 0
@@ -131,12 +147,13 @@ export default function AIConfigPage() {
         </div>
       </div>
 
+      {/* Test Result */}
       {testResult && (
         <div className={`p-4 rounded-lg ${testResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
           <div className={`text-sm font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
-            {testResult.success ? 'Connection Successful' : 'Connection Failed'}
+            {testResult.success ? '✓ Connection Successful' : '✗ Connection Failed'}
           </div>
-          <div className={`text-sm ${testResult.success ? 'text-green-700' : 'text-red-700'}`}>{testResult.message}</div>
+          <div className={`text-sm mt-1 ${testResult.success ? 'text-green-700' : 'text-red-700'}`}>{testResult.message}</div>
         </div>
       )}
 
@@ -144,17 +161,19 @@ export default function AIConfigPage() {
       {modelDetails && (
         <div className="bg-white rounded-xl border p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-medium">Current Model</h2>
-            <span className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">{modelDetails.id}</span>
+            <div>
+              <h2 className="text-lg font-medium">Current Model</h2>
+              <p className="text-sm text-gray-500">{modelDetails.description}</p>
+            </div>
+            <span className="px-3 py-1 text-xs bg-blue-100 text-blue-700 rounded-full font-medium">{modelDetails.displayName}</span>
           </div>
-          <p className="text-sm text-gray-600 mb-4">{modelDetails.description}</p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="p-3 bg-gray-50 rounded-lg">
               <div className="text-xs text-gray-500">Context Window</div>
               <div className="text-sm font-medium">{(modelDetails.contextWindow / 1000).toFixed(0)}K tokens</div>
             </div>
             <div className="p-3 bg-gray-50 rounded-lg">
-              <div className="text-xs text-gray-500">Max Output</div>
+              <div className="text-xs text-gray-500">Maximum Output</div>
               <div className="text-sm font-medium">{(modelDetails.maxOutputTokens / 1000).toFixed(0)}K tokens</div>
             </div>
             <div className="p-3 bg-gray-50 rounded-lg">
@@ -166,7 +185,7 @@ export default function AIConfigPage() {
               <div className="text-sm font-medium">${modelDetails.outputPrice}/1M tokens</div>
             </div>
           </div>
-          <div className="flex gap-4 mt-4">
+          <div className="flex gap-3 mt-4">
             {modelDetails.reasoning && <span className="text-xs px-2 py-1 bg-purple-100 text-purple-700 rounded">Reasoning</span>}
             {modelDetails.streaming && <span className="text-xs px-2 py-1 bg-green-100 text-green-700 rounded">Streaming</span>}
             {modelDetails.functionCalling && <span className="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded">Functions</span>}
@@ -202,10 +221,7 @@ export default function AIConfigPage() {
           <span className="text-sm text-gray-500">{dailyPercent.toFixed(1)}%</span>
         </div>
         <div className="w-full bg-gray-200 rounded-full h-2">
-          <div
-            className={`h-2 rounded-full ${dailyPercent > 80 ? 'bg-red-500' : dailyPercent > 50 ? 'bg-yellow-500' : 'bg-green-500'}`}
-            style={{ width: `${dailyPercent}%` }}
-          />
+          <div className={`h-2 rounded-full ${dailyPercent > 80 ? 'bg-red-500' : dailyPercent > 50 ? 'bg-yellow-500' : 'bg-green-500'}`} style={{ width: `${dailyPercent}%` }} />
         </div>
         <div className="flex justify-between text-xs text-gray-500 mt-1">
           <span>{formatCost(todayCost)} spent</span>
@@ -227,39 +243,57 @@ export default function AIConfigPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Temperature: {config?.temperature || 0.7}</label>
-            <input type="range" min="0" max="2" step="0.1" value={config?.temperature || 0.7}
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Creativity — {getCreativityLabel(config?.temperature || 0.8)}
+            </label>
+            <input type="range" min="0" max="2" step="0.1" value={config?.temperature || 0.8}
               onChange={(e) => setConfig({ ...config!, temperature: parseFloat(e.target.value) })} className="w-full" />
-            <div className="flex justify-between text-xs text-gray-500"><span>Precise (0)</span><span>Creative (2)</span></div>
+            <div className="flex justify-between text-xs text-gray-500">
+              <span>Precise</span>
+              <span className="text-gray-400">Temperature: {config?.temperature || 0.8}</span>
+              <span>Creative</span>
+            </div>
+            <p className="text-xs text-gray-400 mt-1">Controls how creative or deterministic the AI responses are.</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Max Tokens</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Maximum Response Length
+              <span className="text-gray-400 font-normal ml-2">({config?.maxTokens || 2000} tokens)</span>
+            </label>
             <input type="number" value={config?.maxTokens || 2000}
               onChange={(e) => setConfig({ ...config!, maxTokens: parseInt(e.target.value) })} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            <p className="text-xs text-gray-400 mt-1">Limits the maximum size of AI responses.</p>
           </div>
         </div>
 
         <div className="bg-white rounded-xl border p-6 space-y-4">
           <h2 className="text-lg font-medium">Budget Limits</h2>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Daily Cost Limit (cents)</label>
-            <input type="number" value={config?.limits?.dailyCostLimit || 20}
-              onChange={(e) => setConfig({ ...config!, limits: { ...config!.limits, dailyCostLimit: parseInt(e.target.value) } })}
-              className="w-full px-3 py-2 border rounded-lg text-sm" />
-            <div className="text-xs text-gray-500 mt-1">Current: ${((config?.limits?.dailyCostLimit || 20) / 100).toFixed(2)}/day</div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Daily Budget</label>
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-medium">$</span>
+              <input type="number" step="0.01" value={((config?.limits?.dailyCostLimit || 20) / 100).toFixed(2)}
+                onChange={(e) => setConfig({ ...config!, limits: { ...config!.limits, dailyCostLimit: Math.round(parseFloat(e.target.value) * 100) } })}
+                className="w-24 px-3 py-2 border rounded-lg text-sm" />
+              <span className="text-sm text-gray-500">/ day</span>
+            </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Cost Limit (cents)</label>
-            <input type="number" value={config?.limits?.dailyCostLimit || 500}
-              onChange={(e) => setConfig({ ...config!, limits: { ...config!.limits, dailyCostLimit: parseInt(e.target.value) } })}
-              className="w-full px-3 py-2 border rounded-lg text-sm" />
-            <div className="text-xs text-gray-500 mt-1">Current: ${((config?.limits?.dailyCostLimit || 500) / 100).toFixed(2)}/month</div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Budget</label>
+            <div className="flex items-center gap-2">
+              <span className="text-lg font-medium">$</span>
+              <input type="number" step="0.01" value={((config?.limits?.monthlyCostLimit || 500) / 100).toFixed(2)}
+                onChange={(e) => setConfig({ ...config!, limits: { ...config!.limits, monthlyCostLimit: Math.round(parseFloat(e.target.value) * 100) } })}
+                className="w-24 px-3 py-2 border rounded-lg text-sm" />
+              <span className="text-sm text-gray-500">/ month</span>
+            </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Requests per Minute</label>
-            <input type="number" value={config?.limits?.requestsPerMinute || 60}
-              onChange={(e) => setConfig({ ...config!, limits: { ...config!.limits, requestsPerMinute: parseInt(e.target.value) } })}
-              className="w-full px-3 py-2 border rounded-lg text-sm" />
+          <div className="pt-2 border-t">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
+              <span>Rate Limit</span>
+              <span className="font-medium text-gray-700">{config?.limits?.requestsPerMinute || 30} req/min</span>
+              <span className="text-xs text-gray-400">(Not enforced)</span>
+            </div>
           </div>
         </div>
       </div>
