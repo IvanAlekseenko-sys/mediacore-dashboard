@@ -1,5 +1,5 @@
-// Carousel Design System v2.1 — Typography & Overlay Refinement
-// Bold editorial typography + adaptive overlays + premium visual identity
+// Carousel Design System v2.2 — Final Design Polish
+// Incremental refinement: better scaling, tighter CTA, improved readability
 
 export interface Slide { type: string; text: string; emphasis?: string; support?: string; object?: string }
 
@@ -9,6 +9,7 @@ const SAFE_MARGIN = 80
 const SAFE_TOP = 70
 const SAFE_BOTTOM = 120
 const CENTER_X = WIDTH / 2
+const MAX_HEADLINE_HEIGHT = HEIGHT * 0.38 // 38% of slide height cap
 
 const ACCENT: Record<string, string> = {
   geography: '#4FC3F7', history: '#FFB74D', culture: '#81C784',
@@ -56,9 +57,9 @@ function applyOverlay(ctx: CanvasRenderingContext2D, type: OverlayType) {
       break
 
     case 'cta':
-      // CTA — strong intentional overlay
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'
-      ctx.fillRect(0, HEIGHT * 0.2, WIDTH, HEIGHT * 0.55)
+      // CTA — intentional but lighter overlay (45-50%)
+      ctx.fillStyle = 'rgba(0,0,0,0.48)'
+      ctx.fillRect(0, HEIGHT * 0.22, WIDTH, HEIGHT * 0.52)
       break
 
     case 'minimal':
@@ -79,8 +80,8 @@ const FONT = {
   hero: (size: number) => `800 ${size}px Montserrat, Arial, sans-serif`,
   body: (size: number) => `400 ${size}px Montserrat, Arial, sans-serif`,
   bold: (size: number) => `700 ${size}px Montserrat, Arial, sans-serif`,
-  brand: '700 16px Montserrat, Arial, sans-serif',
-  counter: '700 16px Montserrat, Arial, sans-serif',
+  brand: '700 18px Montserrat, Arial, sans-serif',
+  counter: '700 17px Montserrat, Arial, sans-serif',
 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -136,9 +137,9 @@ function drawBranding(ctx: CanvasRenderingContext2D) {
 
 function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number) {
   ctx.font = FONT.counter
-  ctx.fillStyle = 'rgba(255,255,255,0.70)'
+  ctx.fillStyle = 'rgba(255,255,255,0.80)'
   ctx.textAlign = 'right'
-  ctx.fillText(`${current} / ${total}`, WIDTH - SAFE_MARGIN, HEIGHT - SAFE_BOTTOM + 12)
+  ctx.fillText(`${current} / ${total}`, WIDTH - SAFE_MARGIN, HEIGHT - SAFE_BOTTOM + 15)
 }
 
 // ─── Layout Variants ─────────────────────────────────────────────
@@ -152,11 +153,21 @@ function getOverlayForSlide(index: number, type: string): OverlayType {
 function drawIntroSlide(ctx: CanvasRenderingContext2D, text: string, object: string) {
   applyOverlay(ctx, 'top')
 
+  // Headline: scale to fit within 38% of slide height
   const { lines, size } = (function() {
     let sz = 100
+    const maxW = WIDTH - SAFE_MARGIN * 2
     ctx.font = FONT.hero(sz)
-    let l = wrapText(ctx, truncate(text.toUpperCase(), 50), WIDTH - SAFE_MARGIN * 2)
-    while (l.length > 4 && sz > 48) { sz -= 4; ctx.font = FONT.hero(sz); l = wrapText(ctx, truncate(text.toUpperCase(), 50), WIDTH - SAFE_MARGIN * 2) }
+    let l = wrapText(ctx, truncate(text.toUpperCase(), 55), maxW)
+    let h = l.length * sz * 0.92
+
+    // Scale down until headline fits within MAX_HEADLINE_HEIGHT
+    while (h > MAX_HEADLINE_HEIGHT && sz > 48) {
+      sz -= 4
+      ctx.font = FONT.hero(sz)
+      l = wrapText(ctx, truncate(text.toUpperCase(), 55), maxW)
+      h = l.length * sz * 0.92
+    }
     return { lines: l, size: sz }
   })()
 
@@ -190,24 +201,32 @@ function drawIntroSlide(ctx: CanvasRenderingContext2D, text: string, object: str
 function drawFactSlide(ctx: CanvasRenderingContext2D, emphasis: string, support: string) {
   applyOverlay(ctx, 'center')
 
-  // Headline: large and bold (90-110px target)
+  // Headline: scale to fit within 38% of slide height
   const { lines: heroLines, size: heroSize } = (function() {
     let sz = 100
+    const maxW = WIDTH - SAFE_MARGIN * 2
     ctx.font = FONT.hero(sz)
-    let l = wrapText(ctx, truncate(emphasis.toUpperCase(), 45), WIDTH - SAFE_MARGIN * 2)
-    while (l.length > 3 && sz > 50) { sz -= 4; ctx.font = FONT.hero(sz); l = wrapText(ctx, truncate(emphasis.toUpperCase(), 45), WIDTH - SAFE_MARGIN * 2) }
+    let l = wrapText(ctx, truncate(emphasis.toUpperCase(), 48), maxW)
+    let h = l.length * sz * 0.92
+
+    while (h > MAX_HEADLINE_HEIGHT && sz > 50) {
+      sz -= 4
+      ctx.font = FONT.hero(sz)
+      l = wrapText(ctx, truncate(emphasis.toUpperCase(), 48), maxW)
+      h = l.length * sz * 0.92
+    }
     return { lines: l, size: sz }
   })()
   const heroH = heroLines.length * heroSize * 0.92
 
-  // Body text: clearly smaller (50-60% of headline)
-  const supSize = Math.round(heroSize * 0.32) // ~32px when headline is 100px
+  // Body text: narrower (50% width) and tighter line-height (1.2)
+  const supSize = Math.round(heroSize * 0.32)
   ctx.font = FONT.body(supSize)
-  const supLines = wrapText(ctx, support, WIDTH * 0.55) // Max 55% width
-  const supH = supLines.length * supSize * 1.3
+  const supLines = wrapText(ctx, support, WIDTH * 0.50)
+  const supH = supLines.length * supSize * 1.2
 
   // Center vertically
-  const totalH = heroH + 40 + supH
+  const totalH = heroH + 35 + supH
   const startY = HEIGHT * 0.38 - totalH / 2
 
   // Draw headline
@@ -224,48 +243,48 @@ function drawFactSlide(ctx: CanvasRenderingContext2D, emphasis: string, support:
   ctx.font = FONT.body(supSize)
   ctx.fillStyle = 'rgba(255,255,255,0.82)'
   ctx.textAlign = 'center'
-  y += 40
-  for (const l of supLines) { ctx.fillText(l, CENTER_X, y); y += supSize * 1.3 }
+  y += 35
+  for (const l of supLines) { ctx.fillText(l, CENTER_X, y); y += supSize * 1.2 }
 }
 
 function drawCtaSlide(ctx: CanvasRenderingContext2D, accent: string) {
   applyOverlay(ctx, 'cta')
 
-  const cy = HEIGHT * 0.38
+  const cy = HEIGHT * 0.42
 
-  // Subtitle
+  // Subtitle — tighter spacing
   ctx.font = FONT.body(20)
-  ctx.fillStyle = 'rgba(255,255,255,0.75)'
+  ctx.fillStyle = 'rgba(255,255,255,0.80)'
   ctx.textAlign = 'center'
-  ctx.fillText('Discover another', CENTER_X, cy - 50)
-  ctx.fillText('hidden place tomorrow.', CENTER_X, cy - 18)
+  ctx.fillText('Discover another', CENTER_X, cy - 55)
+  ctx.fillText('hidden place tomorrow.', CENTER_X, cy - 25)
 
   // Divider
-  ctx.strokeStyle = 'rgba(255,255,255,0.25)'
+  ctx.strokeStyle = 'rgba(255,255,255,0.30)'
   ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.moveTo(CENTER_X - 50, cy + 12)
-  ctx.lineTo(CENTER_X + 50, cy + 12)
+  ctx.moveTo(CENTER_X - 50, cy - 5)
+  ctx.lineTo(CENTER_X + 50, cy - 5)
   ctx.stroke()
 
   // FOLLOW — large and prominent
-  ctx.font = FONT.hero(52)
+  ctx.font = FONT.hero(54)
   ctx.fillStyle = '#FFFFFF'
   ctx.textAlign = 'center'
   ctx.shadowColor = 'rgba(0,0,0,0.30)'
   ctx.shadowBlur = 10
-  ctx.fillText('FOLLOW', CENTER_X, cy + 65)
+  ctx.fillText('FOLLOW', CENTER_X, cy + 50)
   ctx.shadowBlur = 0
 
   // Brand name — large and colored
   ctx.font = FONT.hero(36)
   ctx.fillStyle = accent
-  ctx.fillText('DAILY GLOBE FACTS', CENTER_X, cy + 115)
+  ctx.fillText('DAILY GLOBE FACTS', CENTER_X, cy + 100)
 
   // Tagline
-  ctx.font = FONT.body(16)
+  ctx.font = FONT.body(15)
   ctx.fillStyle = 'rgba(255,255,255,0.55)'
-  ctx.fillText('New extraordinary places. Every day.', CENTER_X, cy + 155)
+  ctx.fillText('New extraordinary places. Every day.', CENTER_X, cy + 135)
 }
 
 // ─── Main Render ──────────────────────────────────────────────────
