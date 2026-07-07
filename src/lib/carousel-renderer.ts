@@ -1,5 +1,5 @@
-// Carousel Design System v2 — Premium Editorial
-// Replaces solid overlays with smart gradients, adaptive contrast, and dynamic layout
+// Carousel Design System v2.1 — Typography & Overlay Refinement
+// Bold editorial typography + adaptive overlays + premium visual identity
 
 export interface Slide { type: string; text: string; emphasis?: string; support?: string; object?: string }
 
@@ -9,7 +9,6 @@ const SAFE_MARGIN = 80
 const SAFE_TOP = 70
 const SAFE_BOTTOM = 120
 const CENTER_X = WIDTH / 2
-const CENTER_Y = HEIGHT / 2
 
 const ACCENT: Record<string, string> = {
   geography: '#4FC3F7', history: '#FFB74D', culture: '#81C784',
@@ -17,49 +16,60 @@ const ACCENT: Record<string, string> = {
   records: '#FF8A65', other: '#4FC3F7',
 }
 
-// ─── Smart Gradient System ───────────────────────────────────────
+// ─── Overlay System (Adaptive) ────────────────────────────────────
 
-function calculateAverageLuminance(imageData: ImageData): number {
-  let sum = 0
-  const pixels = imageData.data
-  const length = pixels.length / 4
-  for (let i = 0; i < pixels.length; i += 4) {
-    sum += 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2]
-  }
-  return sum / length / 255
-}
+type OverlayType = 'top' | 'center' | 'bottom' | 'minimal' | 'cta'
 
-function applySmartGradient(ctx: CanvasRenderingContext2D, textPosition: 'top' | 'center' | 'bottom') {
-  // Adaptive gradient based on text position — lighter than before
-  const gradients: Record<string, CanvasGradient> = {}
+function applyOverlay(ctx: CanvasRenderingContext2D, type: OverlayType) {
+  switch (type) {
+    case 'top':
+      // Subtle top gradient for intro slides
+      const topG = ctx.createLinearGradient(0, 0, 0, HEIGHT * 0.6)
+      topG.addColorStop(0, 'rgba(0,0,0,0.30)')
+      topG.addColorStop(0.35, 'rgba(0,0,0,0.15)')
+      topG.addColorStop(0.65, 'rgba(0,0,0,0.05)')
+      topG.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = topG
+      ctx.fillRect(0, 0, WIDTH, HEIGHT)
+      break
 
-  if (textPosition === 'center') {
-    // Radial gradient from center
-    const g = ctx.createRadialGradient(CENTER_X, CENTER_Y, 0, CENTER_X, CENTER_Y, 500)
-    g.addColorStop(0, 'rgba(0,0,0,0.25)')
-    g.addColorStop(0.6, 'rgba(0,0,0,0.10)')
-    g.addColorStop(1, 'rgba(0,0,0,0)')
-    gradients.center = g
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  } else if (textPosition === 'bottom') {
-    // Bottom gradient for CTA
-    const g = ctx.createLinearGradient(0, HEIGHT * 0.35, 0, HEIGHT)
-    g.addColorStop(0, 'rgba(0,0,0,0)')
-    g.addColorStop(0.4, 'rgba(0,0,0,0.15)')
-    g.addColorStop(0.7, 'rgba(0,0,0,0.40)')
-    g.addColorStop(1, 'rgba(0,0,0,0.70)')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  } else {
-    // Top gradient for intro
-    const g = ctx.createLinearGradient(0, 0, 0, HEIGHT * 0.55)
-    g.addColorStop(0, 'rgba(0,0,0,0.35)')
-    g.addColorStop(0.4, 'rgba(0,0,0,0.15)')
-    g.addColorStop(0.7, 'rgba(0,0,0,0.05)')
-    g.addColorStop(1, 'rgba(0,0,0,0)')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, WIDTH, HEIGHT)
+    case 'center':
+      // Radial gradient behind centered text
+      const centerG = ctx.createRadialGradient(CENTER_X, HEIGHT * 0.42, 0, CENTER_X, HEIGHT * 0.42, 450)
+      centerG.addColorStop(0, 'rgba(0,0,0,0.32)')
+      centerG.addColorStop(0.5, 'rgba(0,0,0,0.15)')
+      centerG.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = centerG
+      ctx.fillRect(0, 0, WIDTH, HEIGHT)
+      break
+
+    case 'bottom':
+      // Bottom gradient for CTA — stronger
+      const btmG = ctx.createLinearGradient(0, HEIGHT * 0.25, 0, HEIGHT)
+      btmG.addColorStop(0, 'rgba(0,0,0,0)')
+      btmG.addColorStop(0.3, 'rgba(0,0,0,0.10)')
+      btmG.addColorStop(0.55, 'rgba(0,0,0,0.35)')
+      btmG.addColorStop(0.8, 'rgba(0,0,0,0.55)')
+      btmG.addColorStop(1, 'rgba(0,0,0,0.65)')
+      ctx.fillStyle = btmG
+      ctx.fillRect(0, 0, WIDTH, HEIGHT)
+      break
+
+    case 'cta':
+      // CTA — strong intentional overlay
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'
+      ctx.fillRect(0, HEIGHT * 0.2, WIDTH, HEIGHT * 0.55)
+      break
+
+    case 'minimal':
+      // Almost no overlay — for images that are already dark
+      const minG = ctx.createLinearGradient(0, 0, 0, HEIGHT)
+      minG.addColorStop(0, 'rgba(0,0,0,0.08)')
+      minG.addColorStop(0.5, 'rgba(0,0,0,0)')
+      minG.addColorStop(1, 'rgba(0,0,0,0.15)')
+      ctx.fillStyle = minG
+      ctx.fillRect(0, 0, WIDTH, HEIGHT)
+      break
   }
 }
 
@@ -70,7 +80,7 @@ const FONT = {
   body: (size: number) => `400 ${size}px Montserrat, Arial, sans-serif`,
   bold: (size: number) => `700 ${size}px Montserrat, Arial, sans-serif`,
   brand: '700 16px Montserrat, Arial, sans-serif',
-  counter: '400 18px Montserrat, Arial, sans-serif',
+  counter: '700 16px Montserrat, Arial, sans-serif',
 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -79,233 +89,194 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   let line = ''
   for (const w of words) {
     const test = line ? line + ' ' + w : w
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line)
-      line = w
-    } else {
-      line = test
-    }
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w }
+    else { line = test }
   }
   if (line) lines.push(line)
-
-  // Prevent orphan lines
-  if (lines.length > 1) {
-    const last = lines[lines.length - 1]
-    if (last.length <= 3) {
-      const prev = lines[lines.length - 2]
-      const merged = prev + ' ' + last
-      if (ctx.measureText(merged).width <= maxWidth) {
-        lines.splice(lines.length - 2, 2, merged)
-      }
-    }
+  // Prevent orphan
+  if (lines.length > 1 && lines[lines.length - 1].length <= 3) {
+    const prev = lines[lines.length - 2]
+    const merged = prev + ' ' + lines[lines.length - 1]
+    if (ctx.measureText(merged).width <= maxWidth) { lines.splice(lines.length - 2, 2, merged) }
   }
-
   return lines.length > 0 ? lines : ['']
 }
 
-function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, minSize: number, maxLines: number): { lines: string[]; size: number } {
+function fitHeroText(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxSize: number, minSize: number, maxLines: number): { lines: string[]; size: number } {
   let size = maxSize
   ctx.font = FONT.hero(size)
-  let lines = wrapText(ctx, text, maxWidth)
-
-  while (lines.length > maxLines && size > minSize) {
-    size -= 4
-    ctx.font = FONT.hero(size)
-    lines = wrapText(ctx, text, maxWidth)
-  }
-
+  let lines = wrapText(ctx, text, maxW)
+  while (lines.length > maxLines && size > minSize) { size -= 4; ctx.font = FONT.hero(size); lines = wrapText(ctx, text, maxW) }
   return { lines, size }
 }
 
-function truncateToWords(text: string, maxChars: number): string {
-  if (text.length <= maxChars) return text
-  const truncated = text.substring(0, maxChars)
-  const lastSpace = truncated.lastIndexOf(' ')
-  return lastSpace > 0 ? truncated.substring(0, lastSpace) : truncated
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text
+  const t = text.substring(0, max)
+  const i = t.lastIndexOf(' ')
+  return i > 0 ? t.substring(0, i) : t
 }
 
 // ─── Branding ─────────────────────────────────────────────────────
 
 function drawBranding(ctx: CanvasRenderingContext2D) {
-  const x = SAFE_MARGIN
-  const y = 55
-  const iconSize = 16
-
-  ctx.globalAlpha = 0.85
-  ctx.strokeStyle = 'rgba(255,255,255,0.8)'
+  const x = SAFE_MARGIN, y = 58, s = 16
+  ctx.globalAlpha = 0.9
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'
   ctx.lineWidth = 1.5
-
-  // Globe icon
-  ctx.beginPath()
-  ctx.arc(x + iconSize / 2, y, iconSize / 2, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.ellipse(x + iconSize / 2, y, iconSize / 2, iconSize * 0.18, 0, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.ellipse(x + iconSize / 2, y, iconSize * 0.22, iconSize / 2, 0, 0, Math.PI * 2)
-  ctx.stroke()
-
-  ctx.globalAlpha = 0.85
+  ctx.beginPath(); ctx.arc(x + s / 2, y, s / 2, 0, Math.PI * 2); ctx.stroke()
+  ctx.beginPath(); ctx.ellipse(x + s / 2, y, s / 2, s * 0.18, 0, 0, Math.PI * 2); ctx.stroke()
+  ctx.beginPath(); ctx.ellipse(x + s / 2, y, s * 0.22, s / 2, 0, 0, Math.PI * 2); ctx.stroke()
   ctx.font = FONT.brand
   ctx.fillStyle = 'rgba(255,255,255,0.9)'
   ctx.textAlign = 'left'
-  ctx.fillText('DAILY GLOBE FACTS', x + iconSize + 10, y + 5)
+  ctx.fillText('DAILY GLOBE FACTS', x + s + 10, y + 5)
   ctx.globalAlpha = 1.0
 }
 
 function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number) {
   ctx.font = FONT.counter
-  ctx.fillStyle = 'rgba(255,255,255,0.45)'
+  ctx.fillStyle = 'rgba(255,255,255,0.70)'
   ctx.textAlign = 'right'
-  ctx.fillText(`${current} / ${total}`, WIDTH - SAFE_MARGIN, HEIGHT - SAFE_BOTTOM + 10)
+  ctx.fillText(`${current} / ${total}`, WIDTH - SAFE_MARGIN, HEIGHT - SAFE_BOTTOM + 12)
 }
 
 // ─── Layout Variants ─────────────────────────────────────────────
 
-type Layout = 'centered' | 'top-left' | 'lower-third' | 'editorial'
-
-function getLayoutForSlide(index: number, total: number): Layout {
-  const layouts: Layout[] = ['centered', 'editorial', 'centered', 'lower-third', 'editorial']
-  return layouts[index % layouts.length]
+function getOverlayForSlide(index: number, type: string): OverlayType {
+  if (type === 'cta') return 'cta'
+  const pattern: OverlayType[] = ['top', 'center', 'top', 'minimal']
+  return pattern[index % pattern.length]
 }
 
-function drawIntroSlide(ctx: CanvasRenderingContext2D, text: string, object: string, layout: Layout) {
-  const { lines, size } = fitText(ctx, truncateToWords(text.toUpperCase(), 50), WIDTH - SAFE_MARGIN * 2, 72, 40, 4)
-  const lineH = size * 0.95
+function drawIntroSlide(ctx: CanvasRenderingContext2D, text: string, object: string) {
+  applyOverlay(ctx, 'top')
 
-  applySmartGradient(ctx, 'top')
+  const { lines, size } = (function() {
+    let sz = 100
+    ctx.font = FONT.hero(sz)
+    let l = wrapText(ctx, truncate(text.toUpperCase(), 50), WIDTH - SAFE_MARGIN * 2)
+    while (l.length > 4 && sz > 48) { sz -= 4; ctx.font = FONT.hero(sz); l = wrapText(ctx, truncate(text.toUpperCase(), 50), WIDTH - SAFE_MARGIN * 2) }
+    return { lines: l, size: sz }
+  })()
 
-  if (layout === 'centered' || layout === 'lower-third') {
-    // Centered or lower-third layout
-    const startY = layout === 'lower-third' ? HEIGHT * 0.55 : CENTER_Y - (lines.length * lineH) / 2
+  const lineH = size * 0.92
 
-    ctx.font = FONT.hero(size)
-    ctx.fillStyle = '#FFFFFF'
+  // Position in upper-center
+  const startY = HEIGHT * 0.32 - (lines.length * lineH) / 2
+
+  ctx.font = FONT.hero(size)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.textAlign = 'center'
+  ctx.shadowColor = 'rgba(0,0,0,0.30)'
+  ctx.shadowBlur = 12
+  let y = startY
+  for (const l of lines) { ctx.fillText(l, CENTER_X, y); y += lineH }
+  ctx.shadowBlur = 0
+
+  if (object) {
+    ctx.font = FONT.body(24)
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'
     ctx.textAlign = 'center'
-    ctx.shadowColor = 'rgba(0,0,0,0.25)'
-    ctx.shadowBlur = 10
-    let y = startY
-    for (const l of lines) { ctx.fillText(l, CENTER_X, y); y += lineH }
-    ctx.shadowBlur = 0
-
-    if (object) {
-      ctx.font = FONT.body(22)
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.textAlign = 'center'
-      ctx.fillText(object.toUpperCase(), CENTER_X, y + 30)
-    }
-  } else {
-    // Editorial / top-left layout
-    ctx.font = FONT.hero(size)
-    ctx.fillStyle = '#FFFFFF'
-    ctx.textAlign = 'left'
-    ctx.shadowColor = 'rgba(0,0,0,0.25)'
-    ctx.shadowBlur = 10
-    let y = SAFE_TOP + 80
-    for (const l of lines) { ctx.fillText(l, SAFE_MARGIN, y); y += lineH }
-    ctx.shadowBlur = 0
-
-    if (object) {
-      ctx.font = FONT.body(22)
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.textAlign = 'left'
-      ctx.fillText(object.toUpperCase(), SAFE_MARGIN, y + 25)
-    }
+    ctx.fillText(object.toUpperCase(), CENTER_X, y + 35)
   }
 
-  // Swipe indicator
-  ctx.font = FONT.body(14)
-  ctx.fillStyle = 'rgba(255,255,255,0.5)'
+  ctx.font = FONT.body(15)
+  ctx.fillStyle = 'rgba(255,255,255,0.50)'
   ctx.textAlign = 'center'
   ctx.fillText('SWIPE FOR MORE →', CENTER_X, HEIGHT - SAFE_BOTTOM)
 }
 
-function drawFactSlide(ctx: CanvasRenderingContext2D, emphasis: string, support: string, layout: Layout) {
-  const { lines: heroLines, size: heroSize } = fitText(ctx, truncateToWords(emphasis.toUpperCase(), 45), WIDTH - SAFE_MARGIN * 2, 64, 36, 3)
-  const heroH = heroLines.length * heroSize * 0.95
+function drawFactSlide(ctx: CanvasRenderingContext2D, emphasis: string, support: string) {
+  applyOverlay(ctx, 'center')
 
-  const supSize = 28
+  // Headline: large and bold (90-110px target)
+  const { lines: heroLines, size: heroSize } = (function() {
+    let sz = 100
+    ctx.font = FONT.hero(sz)
+    let l = wrapText(ctx, truncate(emphasis.toUpperCase(), 45), WIDTH - SAFE_MARGIN * 2)
+    while (l.length > 3 && sz > 50) { sz -= 4; ctx.font = FONT.hero(sz); l = wrapText(ctx, truncate(emphasis.toUpperCase(), 45), WIDTH - SAFE_MARGIN * 2) }
+    return { lines: l, size: sz }
+  })()
+  const heroH = heroLines.length * heroSize * 0.92
+
+  // Body text: clearly smaller (50-60% of headline)
+  const supSize = Math.round(heroSize * 0.32) // ~32px when headline is 100px
   ctx.font = FONT.body(supSize)
-  const supLines = wrapText(ctx, support, WIDTH * 0.6)
-  const supH = supLines.length * supSize * 1.35
+  const supLines = wrapText(ctx, support, WIDTH * 0.55) // Max 55% width
+  const supH = supLines.length * supSize * 1.3
 
-  applySmartGradient(ctx, layout === 'editorial' ? 'top' : 'center')
+  // Center vertically
+  const totalH = heroH + 40 + supH
+  const startY = HEIGHT * 0.38 - totalH / 2
 
-  if (layout === 'editorial') {
-    // Left-aligned editorial
-    ctx.font = FONT.hero(heroSize)
-    ctx.fillStyle = '#FFFFFF'
-    ctx.textAlign = 'left'
-    ctx.shadowColor = 'rgba(0,0,0,0.2)'
-    ctx.shadowBlur = 8
-    let y = HEIGHT * 0.35 - heroH / 2
-    for (const l of heroLines) { ctx.fillText(l, SAFE_MARGIN, y); y += heroSize * 0.95 }
-    ctx.shadowBlur = 0
+  // Draw headline
+  ctx.font = FONT.hero(heroSize)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.textAlign = 'center'
+  ctx.shadowColor = 'rgba(0,0,0,0.25)'
+  ctx.shadowBlur = 10
+  let y = startY
+  for (const l of heroLines) { ctx.fillText(l, CENTER_X, y); y += heroSize * 0.92 }
+  ctx.shadowBlur = 0
 
-    ctx.font = FONT.body(supSize)
-    ctx.fillStyle = 'rgba(255,255,255,0.8)'
-    y += 35
-    for (const l of supLines) { ctx.fillText(l, SAFE_MARGIN, y); y += supSize * 1.35 }
-  } else {
-    // Centered layout
-    ctx.font = FONT.hero(heroSize)
-    ctx.fillStyle = '#FFFFFF'
-    ctx.textAlign = 'center'
-    ctx.shadowColor = 'rgba(0,0,0,0.2)'
-    ctx.shadowBlur = 8
-    let y = HEIGHT * 0.38 - heroH / 2
-    for (const l of heroLines) { ctx.fillText(l, CENTER_X, y); y += heroSize * 0.95 }
-    ctx.shadowBlur = 0
-
-    ctx.font = FONT.body(supSize)
-    ctx.fillStyle = 'rgba(255,255,255,0.8)'
-    ctx.textAlign = 'center'
-    y += 40
-    for (const l of supLines) { ctx.fillText(l, CENTER_X, y); y += supSize * 1.35 }
-  }
+  // Draw body
+  ctx.font = FONT.body(supSize)
+  ctx.fillStyle = 'rgba(255,255,255,0.82)'
+  ctx.textAlign = 'center'
+  y += 40
+  for (const l of supLines) { ctx.fillText(l, CENTER_X, y); y += supSize * 1.3 }
 }
 
 function drawCtaSlide(ctx: CanvasRenderingContext2D, accent: string) {
-  applySmartGradient(ctx, 'bottom')
+  applyOverlay(ctx, 'cta')
 
-  const cy = HEIGHT * 0.42
-
-  // Main CTA text
-  ctx.font = FONT.body(22)
-  ctx.fillStyle = 'rgba(255,255,255,0.8)'
-  ctx.textAlign = 'center'
-  ctx.fillText('Discover another', CENTER_X, cy - 40)
-  ctx.fillText('hidden place tomorrow.', CENTER_X, cy - 10)
-
-  // Divider line
-  ctx.strokeStyle = 'rgba(255,255,255,0.2)'
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.moveTo(CENTER_X - 60, cy + 20)
-  ctx.lineTo(CENTER_X + 60, cy + 20)
-  ctx.stroke()
-
-  // Brand name
-  ctx.font = FONT.bold(32)
-  ctx.fillStyle = accent
-  ctx.fillText('DAILY GLOBE FACTS', CENTER_X, cy + 60)
+  const cy = HEIGHT * 0.38
 
   // Subtitle
-  ctx.font = FONT.body(15)
-  ctx.fillStyle = 'rgba(255,255,255,0.5)'
-  ctx.fillText('New extraordinary places. Every day.', CENTER_X, cy + 95)
+  ctx.font = FONT.body(20)
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'
+  ctx.textAlign = 'center'
+  ctx.fillText('Discover another', CENTER_X, cy - 50)
+  ctx.fillText('hidden place tomorrow.', CENTER_X, cy - 18)
+
+  // Divider
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(CENTER_X - 50, cy + 12)
+  ctx.lineTo(CENTER_X + 50, cy + 12)
+  ctx.stroke()
+
+  // FOLLOW — large and prominent
+  ctx.font = FONT.hero(52)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.textAlign = 'center'
+  ctx.shadowColor = 'rgba(0,0,0,0.30)'
+  ctx.shadowBlur = 10
+  ctx.fillText('FOLLOW', CENTER_X, cy + 65)
+  ctx.shadowBlur = 0
+
+  // Brand name — large and colored
+  ctx.font = FONT.hero(36)
+  ctx.fillStyle = accent
+  ctx.fillText('DAILY GLOBE FACTS', CENTER_X, cy + 115)
+
+  // Tagline
+  ctx.font = FONT.body(16)
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'
+  ctx.fillText('New extraordinary places. Every day.', CENTER_X, cy + 155)
 }
 
-// ─── Main Render Function ─────────────────────────────────────────
+// ─── Main Render ──────────────────────────────────────────────────
 
-function drawSlideContent(ctx: CanvasRenderingContext2D, slide: Slide, layout: Layout) {
+function drawSlideContent(ctx: CanvasRenderingContext2D, slide: Slide, overlayType: OverlayType) {
   if (slide.type === 'intro') {
-    drawIntroSlide(ctx, slide.text, slide.object || slide.emphasis || '', layout)
+    drawIntroSlide(ctx, slide.text, slide.object || slide.emphasis || '')
   } else if (slide.type === 'cta') {
     drawCtaSlide(ctx, ACCENT.geography)
   } else {
-    drawFactSlide(ctx, slide.emphasis || slide.text, slide.support || '', layout)
+    drawFactSlide(ctx, slide.emphasis || slide.text, slide.support || '')
   }
 }
 
@@ -329,13 +300,13 @@ export async function renderSlide(
     ctx.fillRect(0, 0, WIDTH, HEIGHT)
   }
 
-  // Branding and counter
+  // Branding & counter
   drawBranding(ctx)
   drawSlideCounter(ctx, index, total)
 
-  // Content with layout variant
-  const layout = getLayoutForSlide(index, total)
-  drawSlideContent(ctx, slide, layout)
+  // Content with adaptive overlay
+  const overlayType = getOverlayForSlide(index, slide.type)
+  drawSlideContent(ctx, slide, overlayType)
 
   return canvas.toDataURL('image/png')
 }
@@ -346,28 +317,19 @@ export async function renderAllSlides(
   category: string
 ): Promise<string[]> {
   const results: string[] = []
-
-  // Preload images
   const images: (HTMLImageElement | null)[] = []
+
   for (const url of imageUrls) {
     try {
       const img = new Image()
       img.crossOrigin = 'anonymous'
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve()
-        img.onerror = () => reject()
-        img.src = url
-      })
+      await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(); img.src = url })
       images.push(img)
-    } catch {
-      images.push(null)
-    }
+    } catch { images.push(null) }
   }
 
   for (let i = 0; i < slides.length; i++) {
-    const slide = slides[i]
-    const bgImage = images[i] || images[0] || null
-    const dataUrl = await renderSlide(slide, bgImage, category, i + 1, slides.length)
+    const dataUrl = await renderSlide(slides[i], images[i] || images[0] || null, category, i + 1, slides.length)
     results.push(dataUrl)
   }
 
