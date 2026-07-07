@@ -1,18 +1,41 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
+import Link from 'next/link'
 import { Sidebar } from '@/components/Sidebar'
 import { LanguageSelector } from '@/components/LanguageSelector'
 import { useI18n } from '@/contexts/I18nContext'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
     <>
+      {/* Desktop sidebar */}
       <Sidebar />
-      <div className="ml-60">
-        <header className="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-30">
+
+      {/* Mobile sidebar drawer */}
+      {mobileMenuOpen && <Sidebar onMobileClose={() => setMobileMenuOpen(false)} />}
+
+      {/* Main content */}
+      <div className="md:ml-60 min-h-screen">
+        {/* Mobile header */}
+        <header className="md:hidden h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 sticky top-0 z-30">
+          <button onClick={() => setMobileMenuOpen(true)} className="p-2 -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-indigo-500 flex items-center justify-center">
+              <span className="text-white font-bold text-xs">M</span>
+            </div>
+            <span className="text-[14px] font-semibold text-slate-800">MediaCore</span>
+          </Link>
+          <LanguageSelector />
+        </header>
+
+        {/* Desktop header */}
+        <header className="hidden md:flex h-14 bg-white border-b border-slate-200 items-center justify-between px-6 sticky top-0 z-30">
           <h1 className="text-[15px] font-semibold text-slate-800">{t('overview.title')}</h1>
           <div className="flex items-center gap-4">
             <LanguageSelector />
@@ -23,7 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="p-6">{children}</main>
+
+        <main className="p-4 md:p-6 pb-20 md:pb-6">{children}</main>
       </div>
     </>
   )
