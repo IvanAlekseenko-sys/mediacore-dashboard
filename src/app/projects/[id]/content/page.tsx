@@ -8,6 +8,7 @@ import { fetchJson } from '@/lib/fetch'
 import { demoBrands, demoContent } from '@/lib/demo'
 import { StatusBadge, Card, EmptyState, DemoBanner } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
+import { ContentActions } from '@/components/ContentActions'
 
 export default function ContentList() {
   const params = useParams()
@@ -18,6 +19,16 @@ export default function ContentList() {
   const [filter, setFilter] = useState(searchParams.get('status') || 'all')
   const [loading, setLoading] = useState(true)
 
+  const loadContent = async () => {
+    try {
+      const [b, c] = await Promise.all([
+        fetchJson<{ data?: any }>(`${API_URL}/api/brands/${brandId}`),
+        fetchJson<{ data?: any[] }>(`${API_URL}/api/content/brand/${brandId}${filter !== 'all' ? `?status=${filter}` : ''}`),
+      ])
+      setBrand(b.data); setContent(c.data || [])
+    } catch (e) { console.error(e) } finally { setLoading(false) }
+  }
+
   useEffect(() => {
     if (!IS_CONFIGURED) {
       const b = demoBrands.find((x) => x.id === brandId)
@@ -26,16 +37,7 @@ export default function ContentList() {
       setLoading(false)
       return
     }
-    const f = async () => {
-      try {
-        const [b, c] = await Promise.all([
-          fetchJson<{ data?: any }>(`${API_URL}/api/brands/${brandId}`),
-          fetchJson<{ data?: any[] }>(`${API_URL}/api/content/brand/${brandId}${filter !== 'all' ? `?status=${filter}` : ''}`),
-        ])
-        setBrand(b.data); setContent(c.data || [])
-      } catch (e) { console.error(e) } finally { setLoading(false) }
-    }
-    f()
+    loadContent()
   }, [brandId, filter])
 
   const filtered = filter === 'all' ? content : content.filter((c) => c.status === filter)
@@ -79,16 +81,16 @@ export default function ContentList() {
       ) : (
         <div className="space-y-2">
           {filtered.map((item: any) => (
-            <Link key={item.id} href={`/projects/${brandId}/content/${item.id}`} className="flex items-center gap-4 bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm hover:border-slate-300 transition-all group">
-              <div className="flex-1 min-w-0">
+            <div key={item.id} className="flex items-center gap-4 bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm hover:border-slate-300 transition-all group">
+              <Link href={`/projects/${brandId}/content/${item.id}`} className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1.5">
                   <StatusBadge status={item.status} />
                   <span className="text-[11px] text-slate-400">{formatRelative(item.created_at)}</span>
                 </div>
                 <p className="text-[13px] text-slate-700 line-clamp-2">{item.body}</p>
-              </div>
-              <svg className="w-4 h-4 text-slate-300 group-hover:text-slate-500 transition-colors flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 5l7 7-7 7" /></svg>
-            </Link>
+              </Link>
+              <ContentActions contentId={item.id} brandId={brandId} status={item.status} onAction={loadContent} />
+            </div>
           ))}
         </div>
       )}

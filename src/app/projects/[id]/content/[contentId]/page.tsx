@@ -170,6 +170,7 @@ export default function ContentEditor() {
               <Button onClick={approve}>Approve</Button>
             </>
           )}
+          <Button onClick={() => { if (confirm('Delete this content permanently?')) { fetch(`${API_URL}/api/content/${contentId}`, { method: 'DELETE' }); router.push(`/projects/${brandId}/content`) } }} className="bg-red-100 text-red-700 hover:bg-red-200">Delete</Button>
         </div>
       </div>
 
