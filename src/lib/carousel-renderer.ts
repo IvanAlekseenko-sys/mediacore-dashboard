@@ -1,10 +1,15 @@
-// Client-side carousel renderer — produces actual PNG images
-// Uses HTML Canvas API to match Daily Globe Facts production rendering
+// Carousel Design System v2 — Premium Editorial
+// Replaces solid overlays with smart gradients, adaptive contrast, and dynamic layout
+
+export interface Slide { type: string; text: string; emphasis?: string; support?: string; object?: string }
 
 const WIDTH = 1080
 const HEIGHT = 1350
 const SAFE_MARGIN = 80
+const SAFE_TOP = 70
+const SAFE_BOTTOM = 120
 const CENTER_X = WIDTH / 2
+const CENTER_Y = HEIGHT / 2
 
 const ACCENT: Record<string, string> = {
   geography: '#4FC3F7', history: '#FFB74D', culture: '#81C784',
@@ -12,45 +17,60 @@ const ACCENT: Record<string, string> = {
   records: '#FF8A65', other: '#4FC3F7',
 }
 
-function drawBranding(ctx: CanvasRenderingContext2D) {
-  const x = SAFE_MARGIN
-  const y = 64
-  const iconSize = 14
+// ─── Smart Gradient System ───────────────────────────────────────
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.7)'
-  ctx.lineWidth = 1.5
-  ctx.globalAlpha = 0.8
-
-  // Globe icon
-  ctx.beginPath()
-  ctx.arc(x + iconSize / 2, y - iconSize / 2 + 2, iconSize / 2, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.ellipse(x + iconSize / 2, y - iconSize / 2 + 2, iconSize / 2, iconSize * 0.15, 0, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.ellipse(x + iconSize / 2, y - iconSize / 2 + 2, iconSize * 0.2, iconSize / 2, 0, 0, Math.PI * 2)
-  ctx.stroke()
-
-  ctx.globalAlpha = 1.0
-  ctx.font = '700 18px Montserrat, Arial, sans-serif'
-  ctx.fillStyle = 'rgba(255,255,255,0.8)'
-  ctx.textAlign = 'left'
-  ctx.fillText('DAILY GLOBE FACTS', x + iconSize + 8, y)
+function calculateAverageLuminance(imageData: ImageData): number {
+  let sum = 0
+  const pixels = imageData.data
+  const length = pixels.length / 4
+  for (let i = 0; i < pixels.length; i += 4) {
+    sum += 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2]
+  }
+  return sum / length / 255
 }
 
-function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number) {
-  ctx.font = '400 20px Montserrat, Arial, sans-serif'
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'
-  ctx.textAlign = 'right'
-  ctx.fillText(`${current}/${total}`, WIDTH - SAFE_MARGIN, HEIGHT - 60)
+function applySmartGradient(ctx: CanvasRenderingContext2D, textPosition: 'top' | 'center' | 'bottom') {
+  // Adaptive gradient based on text position — lighter than before
+  const gradients: Record<string, CanvasGradient> = {}
+
+  if (textPosition === 'center') {
+    // Radial gradient from center
+    const g = ctx.createRadialGradient(CENTER_X, CENTER_Y, 0, CENTER_X, CENTER_Y, 500)
+    g.addColorStop(0, 'rgba(0,0,0,0.25)')
+    g.addColorStop(0.6, 'rgba(0,0,0,0.10)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    gradients.center = g
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, WIDTH, HEIGHT)
+  } else if (textPosition === 'bottom') {
+    // Bottom gradient for CTA
+    const g = ctx.createLinearGradient(0, HEIGHT * 0.35, 0, HEIGHT)
+    g.addColorStop(0, 'rgba(0,0,0,0)')
+    g.addColorStop(0.4, 'rgba(0,0,0,0.15)')
+    g.addColorStop(0.7, 'rgba(0,0,0,0.40)')
+    g.addColorStop(1, 'rgba(0,0,0,0.70)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, WIDTH, HEIGHT)
+  } else {
+    // Top gradient for intro
+    const g = ctx.createLinearGradient(0, 0, 0, HEIGHT * 0.55)
+    g.addColorStop(0, 'rgba(0,0,0,0.35)')
+    g.addColorStop(0.4, 'rgba(0,0,0,0.15)')
+    g.addColorStop(0.7, 'rgba(0,0,0,0.05)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, WIDTH, HEIGHT)
+  }
 }
 
-function truncateToWords(text: string, maxChars: number): string {
-  if (text.length <= maxChars) return text
-  const truncated = text.substring(0, maxChars)
-  const lastSpace = truncated.lastIndexOf(' ')
-  return lastSpace > 0 ? truncated.substring(0, lastSpace) : truncated
+// ─── Typography ───────────────────────────────────────────────────
+
+const FONT = {
+  hero: (size: number) => `800 ${size}px Montserrat, Arial, sans-serif`,
+  body: (size: number) => `400 ${size}px Montserrat, Arial, sans-serif`,
+  bold: (size: number) => `700 ${size}px Montserrat, Arial, sans-serif`,
+  brand: '700 16px Montserrat, Arial, sans-serif',
+  counter: '400 18px Montserrat, Arial, sans-serif',
 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -67,105 +87,230 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
     }
   }
   if (line) lines.push(line)
+
+  // Prevent orphan lines
+  if (lines.length > 1) {
+    const last = lines[lines.length - 1]
+    if (last.length <= 3) {
+      const prev = lines[lines.length - 2]
+      const merged = prev + ' ' + last
+      if (ctx.measureText(merged).width <= maxWidth) {
+        lines.splice(lines.length - 2, 2, merged)
+      }
+    }
+  }
+
   return lines.length > 0 ? lines : ['']
 }
 
-function fitHeroText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, minSize: number, maxHeight: number): { lines: string[]; size: number } {
+function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxSize: number, minSize: number, maxLines: number): { lines: string[]; size: number } {
   let size = maxSize
-  ctx.font = `800 ${size}px Montserrat, Arial, sans-serif`
+  ctx.font = FONT.hero(size)
   let lines = wrapText(ctx, text, maxWidth)
-  let h = lines.length * size * 1.15
 
-  while (h > maxHeight && size > minSize) {
+  while (lines.length > maxLines && size > minSize) {
     size -= 4
-    ctx.font = `800 ${size}px Montserrat, Arial, sans-serif`
+    ctx.font = FONT.hero(size)
     lines = wrapText(ctx, text, maxWidth)
-    h = lines.length * size * 1.15
   }
 
   return { lines, size }
 }
 
-function drawIntroSlide(ctx: CanvasRenderingContext2D, headline: string, object: string) {
-  const { lines: hookLines, size: hookSize } = fitHeroText(ctx, truncateToWords(headline.toUpperCase(), 50), SAFE_MARGIN * 7, 72, 36, 300)
-  const hookH = hookLines.length * hookSize * 1.15
-
-  const objSize = 20
-  ctx.font = `400 ${objSize}px Montserrat, Arial, sans-serif`
-  const objLines = wrapText(ctx, object.toUpperCase(), SAFE_MARGIN * 7 - 60)
-  const objH = objLines.length * objSize * 1.4
-
-  const gap = 20
-  const totalH = hookH + gap + objH
-  const startY = Math.min(HEIGHT - 350, HEIGHT - 100 - 90 - totalH)
-
-  ctx.font = `800 ${hookSize}px Montserrat, Arial, sans-serif`
-  ctx.fillStyle = '#FFFFFF'
-  ctx.textAlign = 'center'
-  let y = startY
-  for (const l of hookLines) { ctx.fillText(l, CENTER_X, y); y += hookSize * 1.15 }
-
-  ctx.font = `400 ${objSize}px Montserrat, Arial, sans-serif`
-  ctx.fillStyle = 'rgba(255,255,255,0.7)'
-  y += gap
-  for (const l of objLines) { ctx.fillText(l, CENTER_X, y); y += objSize * 1.4 }
-
-  const swipeY = Math.max(y + 40, HEIGHT - 100)
-  ctx.font = '400 16px Montserrat, Arial, sans-serif'
-  ctx.fillStyle = 'rgba(255,255,255,0.45)'
-  ctx.textAlign = 'center'
-  ctx.fillText('SWIPE FOR MORE →', CENTER_X, swipeY)
+function truncateToWords(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text
+  const truncated = text.substring(0, maxChars)
+  const lastSpace = truncated.lastIndexOf(' ')
+  return lastSpace > 0 ? truncated.substring(0, lastSpace) : truncated
 }
 
-function drawFactSlide(ctx: CanvasRenderingContext2D, emphasis: string, support: string) {
-  const { lines: heroLines, size: heroSize } = fitHeroText(ctx, truncateToWords(emphasis.toUpperCase(), 45), SAFE_MARGIN * 7, 64, 36, 200)
-  const heroH = heroLines.length * heroSize * 1.15
+// ─── Branding ─────────────────────────────────────────────────────
 
-  const supSize = 30
-  ctx.font = `400 ${supSize}px Montserrat, Arial, sans-serif`
-  const supLines = wrapText(ctx, support, SAFE_MARGIN * 7 - 40)
-  const supH = supLines.length * supSize * 1.4
+function drawBranding(ctx: CanvasRenderingContext2D) {
+  const x = SAFE_MARGIN
+  const y = 55
+  const iconSize = 16
 
-  const startY = HEIGHT - 200 - (heroH + 30 + supH)
+  ctx.globalAlpha = 0.85
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'
+  ctx.lineWidth = 1.5
 
-  ctx.font = `800 ${heroSize}px Montserrat, Arial, sans-serif`
-  ctx.fillStyle = '#FFFFFF'
+  // Globe icon
+  ctx.beginPath()
+  ctx.arc(x + iconSize / 2, y, iconSize / 2, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.ellipse(x + iconSize / 2, y, iconSize / 2, iconSize * 0.18, 0, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.ellipse(x + iconSize / 2, y, iconSize * 0.22, iconSize / 2, 0, 0, Math.PI * 2)
+  ctx.stroke()
+
+  ctx.globalAlpha = 0.85
+  ctx.font = FONT.brand
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'
+  ctx.textAlign = 'left'
+  ctx.fillText('DAILY GLOBE FACTS', x + iconSize + 10, y + 5)
+  ctx.globalAlpha = 1.0
+}
+
+function drawSlideCounter(ctx: CanvasRenderingContext2D, current: number, total: number) {
+  ctx.font = FONT.counter
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'
+  ctx.textAlign = 'right'
+  ctx.fillText(`${current} / ${total}`, WIDTH - SAFE_MARGIN, HEIGHT - SAFE_BOTTOM + 10)
+}
+
+// ─── Layout Variants ─────────────────────────────────────────────
+
+type Layout = 'centered' | 'top-left' | 'lower-third' | 'editorial'
+
+function getLayoutForSlide(index: number, total: number): Layout {
+  const layouts: Layout[] = ['centered', 'editorial', 'centered', 'lower-third', 'editorial']
+  return layouts[index % layouts.length]
+}
+
+function drawIntroSlide(ctx: CanvasRenderingContext2D, text: string, object: string, layout: Layout) {
+  const { lines, size } = fitText(ctx, truncateToWords(text.toUpperCase(), 50), WIDTH - SAFE_MARGIN * 2, 72, 40, 4)
+  const lineH = size * 0.95
+
+  applySmartGradient(ctx, 'top')
+
+  if (layout === 'centered' || layout === 'lower-third') {
+    // Centered or lower-third layout
+    const startY = layout === 'lower-third' ? HEIGHT * 0.55 : CENTER_Y - (lines.length * lineH) / 2
+
+    ctx.font = FONT.hero(size)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.textAlign = 'center'
+    ctx.shadowColor = 'rgba(0,0,0,0.25)'
+    ctx.shadowBlur = 10
+    let y = startY
+    for (const l of lines) { ctx.fillText(l, CENTER_X, y); y += lineH }
+    ctx.shadowBlur = 0
+
+    if (object) {
+      ctx.font = FONT.body(22)
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'
+      ctx.textAlign = 'center'
+      ctx.fillText(object.toUpperCase(), CENTER_X, y + 30)
+    }
+  } else {
+    // Editorial / top-left layout
+    ctx.font = FONT.hero(size)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.textAlign = 'left'
+    ctx.shadowColor = 'rgba(0,0,0,0.25)'
+    ctx.shadowBlur = 10
+    let y = SAFE_TOP + 80
+    for (const l of lines) { ctx.fillText(l, SAFE_MARGIN, y); y += lineH }
+    ctx.shadowBlur = 0
+
+    if (object) {
+      ctx.font = FONT.body(22)
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'
+      ctx.textAlign = 'left'
+      ctx.fillText(object.toUpperCase(), SAFE_MARGIN, y + 25)
+    }
+  }
+
+  // Swipe indicator
+  ctx.font = FONT.body(14)
+  ctx.fillStyle = 'rgba(255,255,255,0.5)'
   ctx.textAlign = 'center'
-  let y = startY + heroSize * 0.35
-  for (const l of heroLines) { ctx.fillText(l, CENTER_X, y); y += heroSize * 1.15 }
+  ctx.fillText('SWIPE FOR MORE →', CENTER_X, HEIGHT - SAFE_BOTTOM)
+}
 
-  ctx.font = `400 ${supSize}px Montserrat, Arial, sans-serif`
-  ctx.fillStyle = 'rgba(255,255,255,0.8)'
-  y += 30
-  for (const l of supLines) { ctx.fillText(l, CENTER_X, y); y += supSize * 1.4 }
+function drawFactSlide(ctx: CanvasRenderingContext2D, emphasis: string, support: string, layout: Layout) {
+  const { lines: heroLines, size: heroSize } = fitText(ctx, truncateToWords(emphasis.toUpperCase(), 45), WIDTH - SAFE_MARGIN * 2, 64, 36, 3)
+  const heroH = heroLines.length * heroSize * 0.95
+
+  const supSize = 28
+  ctx.font = FONT.body(supSize)
+  const supLines = wrapText(ctx, support, WIDTH * 0.6)
+  const supH = supLines.length * supSize * 1.35
+
+  applySmartGradient(ctx, layout === 'editorial' ? 'top' : 'center')
+
+  if (layout === 'editorial') {
+    // Left-aligned editorial
+    ctx.font = FONT.hero(heroSize)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.textAlign = 'left'
+    ctx.shadowColor = 'rgba(0,0,0,0.2)'
+    ctx.shadowBlur = 8
+    let y = HEIGHT * 0.35 - heroH / 2
+    for (const l of heroLines) { ctx.fillText(l, SAFE_MARGIN, y); y += heroSize * 0.95 }
+    ctx.shadowBlur = 0
+
+    ctx.font = FONT.body(supSize)
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'
+    y += 35
+    for (const l of supLines) { ctx.fillText(l, SAFE_MARGIN, y); y += supSize * 1.35 }
+  } else {
+    // Centered layout
+    ctx.font = FONT.hero(heroSize)
+    ctx.fillStyle = '#FFFFFF'
+    ctx.textAlign = 'center'
+    ctx.shadowColor = 'rgba(0,0,0,0.2)'
+    ctx.shadowBlur = 8
+    let y = HEIGHT * 0.38 - heroH / 2
+    for (const l of heroLines) { ctx.fillText(l, CENTER_X, y); y += heroSize * 0.95 }
+    ctx.shadowBlur = 0
+
+    ctx.font = FONT.body(supSize)
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'
+    ctx.textAlign = 'center'
+    y += 40
+    for (const l of supLines) { ctx.fillText(l, CENTER_X, y); y += supSize * 1.35 }
+  }
 }
 
 function drawCtaSlide(ctx: CanvasRenderingContext2D, accent: string) {
-  ctx.fillStyle = 'rgba(0,0,0,0.6)'
-  ctx.fillRect(0, HEIGHT / 2 - 160, WIDTH, 380)
+  applySmartGradient(ctx, 'bottom')
 
-  const cy = HEIGHT / 2
+  const cy = HEIGHT * 0.42
 
-  ctx.font = '400 22px Montserrat, Arial, sans-serif'
-  ctx.fillStyle = 'rgba(255,255,255,0.7)'
+  // Main CTA text
+  ctx.font = FONT.body(22)
+  ctx.fillStyle = 'rgba(255,255,255,0.8)'
   ctx.textAlign = 'center'
-  ctx.fillText('DISCOVER MORE HIDDEN PLACES', CENTER_X, cy - 70)
+  ctx.fillText('Discover another', CENTER_X, cy - 40)
+  ctx.fillText('hidden place tomorrow.', CENTER_X, cy - 10)
 
-  ctx.font = '800 48px Montserrat, Arial, sans-serif'
-  ctx.fillStyle = '#FFFFFF'
-  ctx.fillText('FOLLOW', CENTER_X, cy - 10)
+  // Divider line
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(CENTER_X - 60, cy + 20)
+  ctx.lineTo(CENTER_X + 60, cy + 20)
+  ctx.stroke()
 
-  ctx.font = '800 40px Montserrat, Arial, sans-serif'
+  // Brand name
+  ctx.font = FONT.bold(32)
   ctx.fillStyle = accent
-  ctx.fillText('DAILY GLOBE FACTS', CENTER_X, cy + 50)
+  ctx.fillText('DAILY GLOBE FACTS', CENTER_X, cy + 60)
 
-  ctx.font = '400 18px Montserrat, Arial, sans-serif'
+  // Subtitle
+  ctx.font = FONT.body(15)
   ctx.fillStyle = 'rgba(255,255,255,0.5)'
-  ctx.fillText('NEW EXTRAORDINARY PLACES EVERY DAY', CENTER_X, cy + 100)
+  ctx.fillText('New extraordinary places. Every day.', CENTER_X, cy + 95)
+}
+
+// ─── Main Render Function ─────────────────────────────────────────
+
+function drawSlideContent(ctx: CanvasRenderingContext2D, slide: Slide, layout: Layout) {
+  if (slide.type === 'intro') {
+    drawIntroSlide(ctx, slide.text, slide.object || slide.emphasis || '', layout)
+  } else if (slide.type === 'cta') {
+    drawCtaSlide(ctx, ACCENT.geography)
+  } else {
+    drawFactSlide(ctx, slide.emphasis || slide.text, slide.support || '', layout)
+  }
 }
 
 export async function renderSlide(
-  slide: { type: string; text: string; emphasis?: string; support?: string; object?: string },
+  slide: Slide,
   backgroundImage: HTMLImageElement | null,
   category: string,
   index: number,
@@ -176,9 +321,7 @@ export async function renderSlide(
   canvas.height = HEIGHT
   const ctx = canvas.getContext('2d')!
 
-  const accent = ACCENT[category] || ACCENT.other
-
-  // Draw background
+  // Background
   if (backgroundImage) {
     ctx.drawImage(backgroundImage, 0, 0, WIDTH, HEIGHT)
   } else {
@@ -186,40 +329,19 @@ export async function renderSlide(
     ctx.fillRect(0, 0, WIDTH, HEIGHT)
   }
 
-  // Apply gradient overlays
-  const topGrad = ctx.createLinearGradient(0, 0, 0, 350)
-  topGrad.addColorStop(0, 'rgba(0,0,0,0.7)')
-  topGrad.addColorStop(1, 'rgba(0,0,0,0)')
-  ctx.fillStyle = topGrad
-  ctx.fillRect(0, 0, WIDTH, 350)
-
-  const bottomGrad = ctx.createLinearGradient(0, HEIGHT - 500, 0, HEIGHT)
-  bottomGrad.addColorStop(0, 'rgba(0,0,0,0)')
-  bottomGrad.addColorStop(1, 'rgba(0,0,0,0.85)')
-  ctx.fillStyle = bottomGrad
-  ctx.fillRect(0, HEIGHT - 500, WIDTH, 500)
-
-  ctx.fillStyle = 'rgba(0,0,0,0.25)'
-  ctx.fillRect(0, 350, WIDTH, HEIGHT - 850)
-
-  // Branding
+  // Branding and counter
   drawBranding(ctx)
   drawSlideCounter(ctx, index, total)
 
-  // Slide content
-  if (slide.type === 'intro') {
-    drawIntroSlide(ctx, slide.text, slide.object || '')
-  } else if (slide.type === 'cta') {
-    drawCtaSlide(ctx, accent)
-  } else {
-    drawFactSlide(ctx, slide.emphasis || slide.text, slide.support || '')
-  }
+  // Content with layout variant
+  const layout = getLayoutForSlide(index, total)
+  drawSlideContent(ctx, slide, layout)
 
   return canvas.toDataURL('image/png')
 }
 
 export async function renderAllSlides(
-  slides: Array<{ type: string; text: string; emphasis?: string; support?: string; object?: string }>,
+  slides: Slide[],
   imageUrls: string[],
   category: string
 ): Promise<string[]> {
