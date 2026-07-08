@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useI18n } from '@/contexts/I18nContext'
-import { useState, useEffect } from 'react'
 
 const navItems = [
   { href: '/', labelKey: 'nav.overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
@@ -46,37 +45,7 @@ export function Sidebar({ onMobileClose }: { onMobileClose?: () => void }) {
         <NavContent pathname={pathname} t={t} onClick={handleNavClick} />
       </aside>
 
-      {/* Mobile drawer */}
-      <aside className="md:hidden fixed inset-0 z-50 flex" style={{ touchAction: 'none' }}>
-        {/* Backdrop - must handle both click and touch */}
-        <div
-          className="absolute inset-0 bg-black/50"
-          onClick={onMobileClose}
-          onTouchEnd={(e) => { e.preventDefault(); onMobileClose?.() }}
-          style={{ touchAction: 'none' }}
-        />
-        {/* Drawer */}
-        <div className="relative w-72 max-w-[85vw] bg-slate-900 text-slate-300 flex flex-col h-full shadow-2xl animate-slide-in" style={{ touchAction: 'pan-y' }}>
-          <div className="h-16 flex items-center justify-between px-5 border-b border-slate-800">
-            <Link href="/" className="flex items-center gap-2.5" onClick={handleNavClick}>
-              <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center">
-                <span className="text-white font-bold text-sm">M</span>
-              </div>
-              <span className="text-white font-semibold text-[15px]">MediaCore</span>
-            </Link>
-            <button
-              onClick={onMobileClose}
-              onTouchEnd={(e) => { e.preventDefault(); onMobileClose?.() }}
-              className="p-3 text-slate-400 hover:text-white active:bg-slate-800 rounded-lg"
-              style={{ touchAction: 'manipulation', minHeight: '44px', minWidth: '44px' }}
-              aria-label="Close menu"
-            >
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-          </div>
-          <NavContent pathname={pathname} t={t} onClick={handleNavClick} />
-        </div>
-      </aside>
+      {/* Mobile drawer — rendered in AppShell, not here */}
     </>
   )
 }
