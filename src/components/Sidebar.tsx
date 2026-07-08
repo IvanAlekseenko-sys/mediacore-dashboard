@@ -47,11 +47,16 @@ export function Sidebar({ onMobileClose }: { onMobileClose?: () => void }) {
       </aside>
 
       {/* Mobile drawer */}
-      <aside className="md:hidden fixed inset-0 z-50 flex">
-        {/* Backdrop */}
-        <div className="absolute inset-0 bg-black/50" onClick={onMobileClose} />
+      <aside className="md:hidden fixed inset-0 z-50 flex" style={{ touchAction: 'none' }}>
+        {/* Backdrop - must handle both click and touch */}
+        <div
+          className="absolute inset-0 bg-black/50"
+          onClick={onMobileClose}
+          onTouchEnd={(e) => { e.preventDefault(); onMobileClose?.() }}
+          style={{ touchAction: 'none' }}
+        />
         {/* Drawer */}
-        <div className="relative w-72 max-w-[85vw] bg-slate-900 text-slate-300 flex flex-col h-full shadow-2xl animate-slide-in">
+        <div className="relative w-72 max-w-[85vw] bg-slate-900 text-slate-300 flex flex-col h-full shadow-2xl animate-slide-in" style={{ touchAction: 'pan-y' }}>
           <div className="h-16 flex items-center justify-between px-5 border-b border-slate-800">
             <Link href="/" className="flex items-center gap-2.5" onClick={handleNavClick}>
               <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center">
@@ -59,8 +64,14 @@ export function Sidebar({ onMobileClose }: { onMobileClose?: () => void }) {
               </div>
               <span className="text-white font-semibold text-[15px]">MediaCore</span>
             </Link>
-            <button onClick={onMobileClose} className="p-2 text-slate-400 hover:text-white">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+            <button
+              onClick={onMobileClose}
+              onTouchEnd={(e) => { e.preventDefault(); onMobileClose?.() }}
+              className="p-3 text-slate-400 hover:text-white active:bg-slate-800 rounded-lg"
+              style={{ touchAction: 'manipulation', minHeight: '44px', minWidth: '44px' }}
+              aria-label="Close menu"
+            >
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
           </div>
           <NavContent pathname={pathname} t={t} onClick={handleNavClick} />
