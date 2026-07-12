@@ -38,15 +38,15 @@ export default function ReviewQueue() {
   const handleApprove = async (id: string) => {
     try {
       await fetchJson(`${API_URL}/api/content/${id}/approve`, { method: 'POST' })
-      toast('Content approved')
+      toast(t('queue.contentApproved'))
       await fetchContent()
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not approve content', 'error')
+      toast(error instanceof Error ? error.message : t('queue.couldNotApprove'), 'error')
     }
   }
 
   const handleReject = async (id: string) => {
-    const reason = window.prompt('Reason for rejection:')
+    const reason = window.prompt(t('queue.rejectReason'))
     if (!reason?.trim()) return
     try {
       await fetchJson(`${API_URL}/api/content/${id}/reject`, {
@@ -54,10 +54,10 @@ export default function ReviewQueue() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: reason.trim() }),
       })
-      toast('Content rejected')
+      toast(t('queue.contentRejected'))
       await fetchContent()
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not reject content', 'error')
+      toast(error instanceof Error ? error.message : t('queue.couldNotReject'), 'error')
     }
   }
 
@@ -72,10 +72,10 @@ export default function ReviewQueue() {
         body: JSON.stringify({ body: editingBody }),
       })
       setSelectedItem(null)
-      toast('Content updated')
+      toast(t('queue.contentUpdated'))
       await fetchContent()
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not save content', 'error')
+      toast(error instanceof Error ? error.message : t('queue.couldNotSave'), 'error')
     }
   }
 
@@ -86,10 +86,10 @@ export default function ReviewQueue() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({}),
       })
-      toast('Content regenerated')
+      toast(t('queue.contentRegenerated'))
       await fetchContent()
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not regenerate content', 'error')
+      toast(error instanceof Error ? error.message : t('queue.couldNotRegenerate'), 'error')
     }
   }
 
@@ -124,12 +124,12 @@ export default function ReviewQueue() {
                 <div className="flex items-center gap-1.5 ml-4 flex-shrink-0">
                   {item.status === 'pending_review' && (
                     <>
-                      <button onClick={() => handleApprove(item.id)} className="px-2.5 py-1.5 text-[11px] font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">✓ Approve</button>
-                      <button onClick={() => handleReject(item.id)} className="px-2.5 py-1.5 text-[11px] font-medium bg-red-100 text-red-700 rounded-lg hover:bg-red-200">✗ Reject</button>
+                      <button onClick={() => handleApprove(item.id)} className="px-2.5 py-1.5 text-[11px] font-medium bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">{t('actions.approve')}</button>
+                      <button onClick={() => handleReject(item.id)} className="px-2.5 py-1.5 text-[11px] font-medium bg-red-100 text-red-700 rounded-lg hover:bg-red-200">{t('actions.reject')}</button>
                     </>
                   )}
-                  <button onClick={() => handleEdit(item)} className="px-2.5 py-1.5 text-[11px] font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">Edit</button>
-                  <button onClick={() => handleRegenerate(item.id)} className="px-2.5 py-1.5 text-[11px] font-medium bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">Regenerate</button>
+                  <button onClick={() => handleEdit(item)} className="px-2.5 py-1.5 text-[11px] font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">{t('common.edit')}</button>
+                  <button onClick={() => handleRegenerate(item.id)} className="px-2.5 py-1.5 text-[11px] font-medium bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">{t('actions.regenerate')}</button>
                 </div>
               </div>
             </Card>
@@ -142,14 +142,14 @@ export default function ReviewQueue() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b">
-              <h3 className="text-[16px] font-semibold">Edit Content</h3>
+              <h3 className="text-[16px] font-semibold">{t('queue.editContent')}</h3>
               <button onClick={() => setSelectedItem(null)} className="text-slate-400 hover:text-slate-600">✕</button>
             </div>
             <div className="p-6">
               <textarea value={editingBody} onChange={(e) => setEditingBody(e.target.value)} rows={10} className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500 resize-none" />
               <div className="flex justify-end gap-2 mt-4">
-                <button onClick={() => setSelectedItem(null)} className="px-4 py-2 text-[13px] font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Cancel</button>
-                <button onClick={handleSaveEdit} className="px-4 py-2 text-[13px] font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Save Changes</button>
+                <button onClick={() => setSelectedItem(null)} className="px-4 py-2 text-[13px] font-medium text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">{t('common.cancel')}</button>
+                <button onClick={handleSaveEdit} className="px-4 py-2 text-[13px] font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">{t('actions.saveChanges')}</button>
               </div>
             </div>
           </div>
