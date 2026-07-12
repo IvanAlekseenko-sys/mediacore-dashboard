@@ -1,12 +1,14 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useI18n } from '@/contexts/I18nContext'
 import Link from 'next/link'
 import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
 import { DemoBanner } from '@/components/ui'
 
 export default function MissionControl() {
+  const { t } = useI18n()
   const [overview, setOverview] = useState<any>(null)
   const [notifications, setNotifications] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -34,26 +36,26 @@ export default function MissionControl() {
       {/* Header */}
       <div>
         <h1 className="text-xl font-bold text-slate-900">Mission Control</h1>
-        <p className="text-sm text-slate-500 mt-0.5">What requires your attention</p>
+        <p className="text-sm text-slate-500 mt-0.5">{t('dashboard.whatNeedsAttention')}</p>
       </div>
 
       {/* Status Cards - 2x2 on mobile, 4 cols on desktop */}
       <div className="grid grid-cols-2 gap-3">
         <Link href="/projects" className="bg-white rounded-xl p-4 border border-slate-200 hover:border-indigo-300 transition-colors">
           <div className="text-2xl font-bold text-indigo-600">{overview?.projects?.active || 0}</div>
-          <div className="text-xs text-slate-500 mt-0.5">Active Projects</div>
+          <div className="text-xs text-slate-500 mt-0.5">{t('dashboard.activeProjects')}</div>
         </Link>
         <Link href="/queue" className="bg-white rounded-xl p-4 border border-slate-200 hover:border-yellow-300 transition-colors">
           <div className="text-2xl font-bold text-yellow-600">{overview?.content?.pendingReview || 0}</div>
-          <div className="text-xs text-slate-500 mt-0.5">Awaiting Review</div>
+          <div className="text-xs text-slate-500 mt-0.5">{t('dashboard.awaitingReview')}</div>
         </Link>
         <div className="bg-white rounded-xl p-4 border border-slate-200">
           <div className="text-2xl font-bold text-green-600">{overview?.content?.publishedToday || 0}</div>
-          <div className="text-xs text-slate-500 mt-0.5">Published Today</div>
+          <div className="text-xs text-slate-500 mt-0.5">{t('dashboard.publishedToday')}</div>
         </div>
         <div className="bg-white rounded-xl p-4 border border-slate-200">
           <div className="text-2xl font-bold text-blue-600">${((overview?.ai?.costToday || 0) / 100).toFixed(2)}</div>
-          <div className="text-xs text-slate-500 mt-0.5">AI Cost Today</div>
+          <div className="text-xs text-slate-500 mt-0.5">{t('dashboard.aiCostToday')}</div>
         </div>
       </div>
 
@@ -61,15 +63,15 @@ export default function MissionControl() {
       <div className="grid grid-cols-3 gap-2">
         <Link href="/projects" className="bg-white rounded-xl p-3 border border-slate-200 text-center hover:border-indigo-300 transition-colors">
           <div className="text-xl mb-1">📁</div>
-          <div className="text-xs font-medium text-slate-700">Projects</div>
+          <div className="text-xs font-medium text-slate-700">{t('dashboard.projects')}</div>
         </Link>
         <Link href="/queue" className="bg-white rounded-xl p-3 border border-slate-200 text-center hover:border-indigo-300 transition-colors">
           <div className="text-xl mb-1">📋</div>
-          <div className="text-xs font-medium text-slate-700">Review</div>
+          <div className="text-xs font-medium text-slate-700">{t('dashboard.review')}</div>
         </Link>
         <Link href="/templates" className="bg-white rounded-xl p-3 border border-slate-200 text-center hover:border-indigo-300 transition-colors">
           <div className="text-xl mb-1">🎨</div>
-          <div className="text-xs font-medium text-slate-700">Templates</div>
+          <div className="text-xs font-medium text-slate-700">{t('dashboard.templates')}</div>
         </Link>
       </div>
 
@@ -77,7 +79,7 @@ export default function MissionControl() {
       {notifications.length > 0 && (
         <div className="bg-white rounded-xl border border-slate-200">
           <div className="px-4 py-3 border-b border-slate-100">
-            <h2 className="text-sm font-semibold text-slate-800">Notifications</h2>
+            <h2 className="text-sm font-semibold text-slate-800">{t('dashboard.notifications')}</h2>
           </div>
           <div className="divide-y divide-slate-100">
             {notifications.slice(0, 5).map((n: any) => (
@@ -93,8 +95,8 @@ export default function MissionControl() {
       {/* Recent Activity */}
       <div className="bg-white rounded-xl border border-slate-200">
         <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-800">Recent Activity</h2>
-          <Link href="/activity" className="text-xs text-indigo-600">View All</Link>
+          <h2 className="text-sm font-semibold text-slate-800">{t('dashboard.recentActivity')}</h2>
+          <Link href="/activity" className="text-xs text-indigo-600">{t('common.viewAll')}</Link>
         </div>
         <div className="divide-y divide-slate-100">
           {overview?.recentActivity?.slice(0, 5).map((a: any, i: number) => (
