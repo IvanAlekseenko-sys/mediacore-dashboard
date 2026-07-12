@@ -14,7 +14,10 @@
     "active": "Active",
     "paused": "Paused",
     "demoMode": "Demo Mode",
-    "demoDescription": "Showing sample data. Set NEXT_PUBLIC_API_URL for live data."
+    "demoDescription": "Showing sample data. Set NEXT_PUBLIC_API_URL for live data.",
+    "retry": "Retry",
+    "backToProjects": "← Projects",
+    "unknownError": "Something went wrong"
   },
   "nav": {
     "overview": "Overview",
@@ -46,7 +49,17 @@
     "all": "All",
     "itemsCount": "{count} items",
     "empty": "All caught up!",
-    "emptyDescription": "No content needs review right now."
+    "emptyDescription": "No content needs review right now.",
+    "editContent": "Edit Content",
+    "rejectReason": "Reason for rejection:",
+    "contentApproved": "Content approved",
+    "contentRejected": "Content rejected",
+    "contentUpdated": "Content updated",
+    "contentRegenerated": "Content regenerated",
+    "couldNotApprove": "Could not approve content",
+    "couldNotReject": "Could not reject content",
+    "couldNotSave": "Could not save content",
+    "couldNotRegenerate": "Could not regenerate content"
   },
   "projects": {
     "title": "Projects",
@@ -54,7 +67,14 @@
     "empty": "No projects yet",
     "emptyDescription": "Create your first project to start generating content.",
     "active": "Active",
-    "paused": "Paused"
+    "paused": "Paused",
+    "count": "{count} projects",
+    "settings": "Settings",
+    "archiveConfirm": "Archive \"{name}\"?",
+    "deleteConfirm": "DELETE \"{name}\"? This cannot be undone.",
+    "archived": "\"{name}\" archived",
+    "deleted": "\"{name}\" deleted",
+    "duplicated": "Project duplicated"
   },
   "project": {
     "pendingReview": "Pending Review",
@@ -93,7 +113,8 @@
     "link": "Link",
     "view": "View",
     "empty": "No publications yet",
-    "emptyDescription": "Publish content to see history here."
+    "emptyDescription": "Publish content to see history here.",
+    "backToProject": "← {name}"
   },
   "schedules": {
     "title": "Schedules",
@@ -102,7 +123,18 @@
     "emptyDescription": "Create a schedule to automate content generation.",
     "cron": "Cron",
     "timezone": "Timezone",
-    "nextRun": "Next run"
+    "nextRun": "Next run",
+    "platformPrompt": "Platform (for example, instagram):",
+    "cronPrompt": "Cron expression:",
+    "scheduleCreated": "Schedule created",
+    "scheduleUpdated": "Schedule updated",
+    "schedulePaused": "Schedule paused",
+    "scheduleResumed": "Schedule resumed",
+    "couldNotLoad": "Could not load schedules",
+    "couldNotCreate": "Could not create schedule",
+    "couldNotUpdate": "Could not update schedule",
+    "active": "Active",
+    "paused": "Paused"
   },
   "settings": {
     "title": "Settings",
@@ -142,7 +174,9 @@
     "description": "Manage AI providers for content generation",
     "connected": "Connected and ready",
     "notConfigured": "Not configured",
-    "active": "Active"
+    "active": "Active",
+    "noProjects": "No projects",
+    "configure": "Configure"
   },
   "preferences": {
     "title": "Preferences",
@@ -169,5 +203,30 @@
     "failed": "Failed",
     "draft": "Draft",
     "pending": "Pending"
+  },
+  "actions": {
+    "approve": "Approve",
+    "reject": "Reject",
+    "regenerate": "Regenerate",
+    "saveChanges": "Save changes",
+    "archive": "Archive",
+    "duplicate": "Duplicate",
+    "pause": "Pause",
+    "resume": "Resume",
+    "newSchedule": "New schedule",
+    "createSchedule": "Create schedule"
+  },
+  "dashboard": {
+    "activeProjects": "Active Projects",
+    "awaitingReview": "Awaiting Review",
+    "publishedToday": "Published Today",
+    "aiCostToday": "AI Cost Today",
+    "projects": "Projects",
+    "review": "Review",
+    "templates": "Templates",
+    "notifications": "Notifications",
+    "recentActivity": "Recent Activity",
+    "whatNeedsAttention": "What requires your attention",
+    "noDescription": "No description"
   }
 }
