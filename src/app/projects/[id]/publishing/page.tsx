@@ -8,8 +8,10 @@ import { fetchJson } from '@/lib/fetch'
 import { demoBrands, demoPublishes } from '@/lib/demo'
 import { StatusBadge, Card, EmptyState, DemoBanner } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
+import { useI18n } from '@/contexts/I18nContext'
 
 export default function PublishingHistory() {
+  const { t } = useI18n()
   const params = useParams()
   const brandId = params.id as string
   const [publishes, setPublishes] = useState<any[]>([])
@@ -40,8 +42,8 @@ export default function PublishingHistory() {
       {!IS_CONFIGURED && <DemoBanner />}
 
       <div>
-        <Link href={`/projects/${brandId}`} className="text-[12px] text-slate-400 hover:text-slate-600 transition-colors">← {brand?.name || 'Project'}</Link>
-        <h1 className="text-[20px] font-bold text-slate-900 mt-1">Publishing History</h1>
+        <Link href={`/projects/${brandId}`} className="text-[12px] text-slate-400 hover:text-slate-600 transition-colors">{t('publishing.backToProject', { name: brand?.name || t('projects.title') })}</Link>
+        <h1 className="text-[20px] font-bold text-slate-900 mt-1">{t('publishing.title')}</h1>
       </div>
 
       {loading ? (
@@ -49,18 +51,18 @@ export default function PublishingHistory() {
       ) : publishes.length === 0 ? (
         <EmptyState
           icon={<svg className="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876l.01.12a59.768 59.768 0 0117.943-8.464M12 12v.01" /></svg>}
-          title="No publications yet"
-          description="Publish content to see history here."
+          title={t('publishing.empty')}
+          description={t('publishing.emptyDescription')}
         />
       ) : (
         <Card className="overflow-hidden">
           <table className="w-full">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Platform</th>
-                <th className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-                <th className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Published</th>
-                <th className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Link</th>
+                <th className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{t('publishing.platform')}</th>
+                <th className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{t('publishing.status')}</th>
+                <th className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{t('publishing.published')}</th>
+                <th className="px-5 py-3 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{t('publishing.link')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
