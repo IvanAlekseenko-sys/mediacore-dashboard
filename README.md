@@ -170,3 +170,17 @@ This allows UX review without a backend.
 1. No authentication on API routes (add before public exposure)
 2. Dashboard has no real-time updates (add WebSocket for live data)
 3. Content editor preview is static (no live rendering)
+
+
+## Reliability updates (July 2026)
+
+The dashboard now normalizes failed API responses through `fetchJson` and surfaces action failures through UI notifications in the updated flows.
+
+- Review Queue uses the API's dedicated reject endpoint and requires a rejection reason.
+- Regenerate now regenerates the selected content item instead of creating unrelated content for the project.
+- Review Queue content requests run concurrently across projects.
+- Schedule controls can create, edit, pause, and resume schedules.
+- Demo publishing and schedule data are scoped to the selected project.
+- The project action menu remains available on touch devices.
+
+See `docs/MIMOCODE_HANDOFF.md` for implementation details, API assumptions, and recommended next work.

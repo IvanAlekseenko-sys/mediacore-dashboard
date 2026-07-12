@@ -19,7 +19,7 @@ export default function PublishingHistory() {
   useEffect(() => {
     if (!IS_CONFIGURED) {
       setBrand(demoBrands.find((x) => x.id === brandId) || demoBrands[0])
-      setPublishes(demoPublishes)
+      setPublishes(demoPublishes.filter((publish) => publish.brand_id === brandId))
       setLoading(false)
       return
     }

@@ -6,10 +6,12 @@ import { API_URL } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
 import { useI18n } from '@/contexts/I18nContext'
 import { StatusBadge, Card, EmptyState, DemoBanner } from '@/components/ui'
+import { useToast } from '@/components/Toast'
 import { formatRelative } from '@/lib/utils'
 
 export default function ReviewQueue() {
   const { t } = useI18n()
+  const { toast } = useToast()
   const [content, setContent] = useState<any[]>([])
   const [filter, setFilter] = useState('pending_review')
   const [loading, setLoading] = useState(true)
@@ -20,40 +22,75 @@ export default function ReviewQueue() {
     setLoading(true)
     try {
       const brandsData = await fetchJson<{ data?: any[] }>(`${API_URL}/api/projects`)
-      const all: any[] = []
-      for (const brand of brandsData.data || []) {
-        const url = filter === 'all' ? `${API_URL}/api/content/brand/${brand.id}` : `${API_URL}/api/content/brand/${brand.id}?status=${filter}`
-        const d = await fetchJson<{ data?: any[] }>(url)
-        for (const item of d.data || []) all.push({ ...item, brands: { name: brand.name, slug: brand.slug } })
-      }
-      setContent(all.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()))
+      const batches = await Promise.all((brandsData.data || []).map(async (brand) => {
+        const url = filter === 'all'
+          ? `${API_URL}/api/content/brand/${brand.id}`
+          : `${API_URL}/api/content/brand/${brand.id}?status=${filter}`
+        const response = await fetchJson<{ data?: any[] }>(url)
+        return (response.data || []).map((item) => ({ ...item, brands: { name: brand.name, slug: brand.slug } }))
+      }))
+      setContent(batches.flat().sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()))
     } catch (e) { console.error(e) } finally { setLoading(false) }
   }
 
   useEffect(() => { fetchContent() }, [filter])
 
   const handleApprove = async (id: string) => {
-    await fetch(`${API_URL}/api/content/${id}/approve`, { method: 'POST' })
-    fetchContent()
+    try {
+      await fetchJson(`${API_URL}/api/content/${id}/approve`, { method: 'POST' })
+      toast('Content approved')
+      await fetchContent()
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not approve content', 'error')
+    }
   }
 
   const handleReject = async (id: string) => {
-    await fetch(`${API_URL}/api/content/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'failed' }) })
-    fetchContent()
+    const reason = window.prompt('Reason for rejection:')
+    if (!reason?.trim()) return
+    try {
+      await fetchJson(`${API_URL}/api/content/${id}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason.trim() }),
+      })
+      toast('Content rejected')
+      await fetchContent()
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not reject content', 'error')
+    }
   }
 
-  const handleEdit = (item: any) => { setSelectedItem(item); setEditingBody(item.body) }
+  const handleEdit = (item: any) => { setSelectedItem(item); setEditingBody(item.body || '') }
 
   const handleSaveEdit = async () => {
     if (!selectedItem) return
-    await fetch(`${API_URL}/api/content/${selectedItem.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: editingBody }) })
-    setSelectedItem(null)
-    fetchContent()
+    try {
+      await fetchJson(`${API_URL}/api/content/${selectedItem.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: editingBody }),
+      })
+      setSelectedItem(null)
+      toast('Content updated')
+      await fetchContent()
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not save content', 'error')
+    }
   }
 
-  const handleRegenerate = async (brandId: string) => {
-    await fetch(`${API_URL}/api/content/brand/${brandId}/generate-now`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
-    fetchContent()
+  const handleRegenerate = async (id: string) => {
+    try {
+      await fetchJson(`${API_URL}/api/content/${id}/regenerate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      toast('Content regenerated')
+      await fetchContent()
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not regenerate content', 'error')
+    }
   }
 
   return (
@@ -92,7 +129,7 @@ export default function ReviewQueue() {
                     </>
                   )}
                   <button onClick={() => handleEdit(item)} className="px-2.5 py-1.5 text-[11px] font-medium bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200">Edit</button>
-                  <button onClick={() => handleRegenerate(item.brand_id)} className="px-2.5 py-1.5 text-[11px] font-medium bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">Regenerate</button>
+                  <button onClick={() => handleRegenerate(item.id)} className="px-2.5 py-1.5 text-[11px] font-medium bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">Regenerate</button>
                 </div>
               </div>
             </Card>

@@ -71,7 +71,7 @@ export default function ProjectsList() {
                   ))}
                 </div>
               </Link>
-              <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute top-3 right-3 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                 <button onClick={(e) => { e.preventDefault(); setActionMenu(actionMenu === project.id ? null : project.id) }} className="w-7 h-7 rounded-lg bg-white border flex items-center justify-center text-slate-400 hover:text-slate-600 shadow-sm">⋯</button>
                 {actionMenu === project.id && (
                   <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-lg border py-1 z-50">
