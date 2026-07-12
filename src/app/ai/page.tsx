@@ -6,8 +6,10 @@ import { fetchJson } from '@/lib/fetch'
 import { demoProviders } from '@/lib/demo'
 import { Card, DemoBanner } from '@/components/ui'
 import Link from 'next/link'
+import { useI18n } from '@/contexts/I18nContext'
 
 export default function AIProviders() {
+  const { t } = useI18n()
   const [providers, setProviders] = useState<any[]>(IS_CONFIGURED ? [] : demoProviders)
   const [projects, setProjects] = useState<any[]>([])
   const [loading, setLoading] = useState(IS_CONFIGURED)
@@ -28,8 +30,8 @@ export default function AIProviders() {
       {!IS_CONFIGURED && <DemoBanner />}
 
       <div>
-        <h1 className="text-[20px] font-bold text-slate-900">AI Providers</h1>
-        <p className="text-[13px] text-slate-500 mt-0.5">Manage AI providers for content generation</p>
+        <h1 className="text-[20px] font-bold text-slate-900">{t('ai.title')}</h1>
+        <p className="text-[13px] text-slate-500 mt-0.5">{t('ai.description')}</p>
       </div>
 
       {loading ? (
@@ -45,7 +47,7 @@ export default function AIProviders() {
                   </div>
                   <div>
                     <h3 className="text-[14px] font-semibold text-slate-900">{p.name}</h3>
-                    <p className="text-[12px] text-slate-500">{p.available ? 'Connected and ready' : 'Not configured'}</p>
+                    <p className="text-[12px] text-slate-500">{p.available ? t('ai.connected') : t('ai.notConfigured')}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
