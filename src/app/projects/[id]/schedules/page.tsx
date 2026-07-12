@@ -27,8 +27,8 @@ export default function Schedules() {
     setLoading(true)
     try {
       const [brandResponse, schedulesResponse] = await Promise.all([
-        fetchJson<{ data?: any }>(\`${API_URL}/api/brands/${brandId}\`),
-        fetchJson<{ data?: any[] }>(\`${API_URL}/api/schedules/brand/${brandId}\`),
+        fetchJson<{ data?: any }>(`${API_URL}/api/brands/${brandId}`),
+        fetchJson<{ data?: any[] }>(`${API_URL}/api/schedules/brand/${brandId}`),
       ])
       setBrand(brandResponse.data)
       setSchedules(schedulesResponse.data || [])
@@ -47,7 +47,7 @@ export default function Schedules() {
     const cronExpression = window.prompt('Cron expression:', '0 9 * * *')
     if (!cronExpression?.trim()) return
     try {
-      await fetchJson(\`${API_URL}/api/schedules/brand/${brandId}\`, {
+      await fetchJson(`${API_URL}/api/schedules/brand/${brandId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ platform: platform.trim(), cron_expression: cronExpression.trim(), timezone: 'UTC', active: true }),
@@ -63,7 +63,7 @@ export default function Schedules() {
     const cronExpression = window.prompt('Cron expression:', schedule.cron_expression)
     if (!cronExpression?.trim()) return
     try {
-      await fetchJson(\`${API_URL}/api/schedules/${schedule.id}\`, {
+      await fetchJson(`${API_URL}/api/schedules/${schedule.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cron_expression: cronExpression.trim(), timezone: schedule.timezone, active: schedule.active }),
@@ -77,7 +77,7 @@ export default function Schedules() {
 
   const toggleSchedule = async (schedule: any) => {
     try {
-      await fetchJson(\`${API_URL}/api/schedules/${schedule.id}\`, {
+      await fetchJson(`${API_URL}/api/schedules/${schedule.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ active: !schedule.active }),
@@ -94,7 +94,7 @@ export default function Schedules() {
       {!IS_CONFIGURED && <DemoBanner />}
       <div className="flex items-center justify-between">
         <div>
-          <Link href={\`/projects/${brandId}\`} className="text-[12px] text-slate-400 hover:text-slate-600 transition-colors">← {brand?.name || 'Project'}</Link>
+          <Link href={`/projects/${brandId}`} className="text-[12px] text-slate-400 hover:text-slate-600 transition-colors">← {brand?.name || 'Project'}</Link>
           <h1 className="text-[20px] font-bold text-slate-900 mt-1">Schedules</h1>
         </div>
         <Button onClick={createSchedule}>New Schedule</Button>
