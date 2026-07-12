@@ -8,6 +8,7 @@ import { fetchJson } from '@/lib/fetch'
 import { demoBrands, demoSchedules } from '@/lib/demo'
 import { Card, EmptyState, DemoBanner, Button } from '@/components/ui'
 import { useToast } from '@/components/Toast'
+import { useI18n } from '@/contexts/I18nContext'
 
 export default function Schedules() {
   const params = useParams()
@@ -16,6 +17,7 @@ export default function Schedules() {
   const [brand, setBrand] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const { toast } = useToast()
+  const { t } = useI18n()
 
   const loadData = useCallback(async () => {
     if (!IS_CONFIGURED) {
@@ -33,7 +35,7 @@ export default function Schedules() {
       setBrand(brandResponse.data)
       setSchedules(schedulesResponse.data || [])
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not load schedules', 'error')
+      toast(error instanceof Error ? error.message : t('schedules.couldNotLoad'), 'error')
     } finally {
       setLoading(false)
     }
@@ -42,9 +44,9 @@ export default function Schedules() {
   useEffect(() => { void loadData() }, [loadData])
 
   const createSchedule = async () => {
-    const platform = window.prompt('Platform (for example, instagram):')
+    const platform = window.prompt(t('schedules.platformPrompt'))
     if (!platform?.trim()) return
-    const cronExpression = window.prompt('Cron expression:', '0 9 * * *')
+    const cronExpression = window.prompt(t('schedules.cronPrompt'), '0 9 * * *')
     if (!cronExpression?.trim()) return
     try {
       await fetchJson(`${API_URL}/api/schedules/brand/${brandId}`, {
@@ -52,15 +54,15 @@ export default function Schedules() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ platform: platform.trim(), cron_expression: cronExpression.trim(), timezone: 'UTC', active: true }),
       })
-      toast('Schedule created')
+      toast(t('schedules.scheduleCreated'))
       await loadData()
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not create schedule', 'error')
+      toast(error instanceof Error ? error.message : t('schedules.couldNotCreate'), 'error')
     }
   }
 
   const editSchedule = async (schedule: any) => {
-    const cronExpression = window.prompt('Cron expression:', schedule.cron_expression)
+    const cronExpression = window.prompt(t('schedules.cronPrompt'), schedule.cron_expression)
     if (!cronExpression?.trim()) return
     try {
       await fetchJson(`${API_URL}/api/schedules/${schedule.id}`, {
@@ -68,10 +70,10 @@ export default function Schedules() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ cron_expression: cronExpression.trim(), timezone: schedule.timezone, active: schedule.active }),
       })
-      toast('Schedule updated')
+      toast(t('schedules.scheduleUpdated'))
       await loadData()
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not update schedule', 'error')
+      toast(error instanceof Error ? error.message : t('schedules.couldNotUpdate'), 'error')
     }
   }
 
@@ -82,10 +84,10 @@ export default function Schedules() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ active: !schedule.active }),
       })
-      toast(schedule.active ? 'Schedule paused' : 'Schedule resumed')
+      toast(schedule.active ? t('schedules.schedulePaused') : t('schedules.scheduleResumed'))
       await loadData()
     } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not update schedule', 'error')
+      toast(error instanceof Error ? error.message : t('schedules.couldNotUpdate'), 'error')
     }
   }
 
@@ -95,12 +97,12 @@ export default function Schedules() {
       <div className="flex items-center justify-between">
         <div>
           <Link href={`/projects/${brandId}`} className="text-[12px] text-slate-400 hover:text-slate-600 transition-colors">← {brand?.name || 'Project'}</Link>
-          <h1 className="text-[20px] font-bold text-slate-900 mt-1">Schedules</h1>
+          <h1 className="text-[20px] font-bold text-slate-900 mt-1">{t('schedules.title')}</h1>
         </div>
-        <Button onClick={createSchedule}>New Schedule</Button>
+        <Button onClick={createSchedule}>{t('schedules.newSchedule')}</Button>
       </div>
       {loading ? <div className="text-center py-16 text-slate-400 text-[13px]">Loading...</div> : schedules.length === 0 ? (
-        <EmptyState icon={<span>📅</span>} title="No schedules yet" description="Create a schedule to automate content generation." />
+        <EmptyState icon={<span>📅</span>} title={t('schedules.empty')} description={t('schedules.emptyDescription')} />
       ) : (
         <div className="space-y-3">
           {schedules.map((schedule: any) => (
@@ -109,14 +111,14 @@ export default function Schedules() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-[14px] font-semibold text-slate-900 capitalize">{schedule.platform}</h3>
-                    <span className={schedule.active ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium' : 'text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium'}>{schedule.active ? 'Active' : 'Paused'}</span>
+                    <span className={schedule.active ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium' : 'text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium'}>{schedule.active ? t('schedules.active') : t('schedules.paused')}</span>
                   </div>
-                  <p className="text-[12px] text-slate-500 mt-0.5">Cron: {schedule.cron_expression} · Timezone: {schedule.timezone}</p>
-                  {schedule.next_run_at && <p className="text-[11px] text-slate-400 mt-0.5">Next run: {new Date(schedule.next_run_at).toLocaleString()}</p>}
+                  <p className="text-[12px] text-slate-500 mt-0.5">{t('schedules.cron')}: {schedule.cron_expression} · {t('schedules.timezone')}: {schedule.timezone}</p>
+                  {schedule.next_run_at && <p className="text-[11px] text-slate-400 mt-0.5">{t('schedules.nextRun')}: {new Date(schedule.next_run_at).toLocaleString()}</p>}
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" onClick={() => editSchedule(schedule)}>Edit</Button>
-                  <Button variant="ghost" size="sm" onClick={() => toggleSchedule(schedule)}>{schedule.active ? 'Pause' : 'Resume'}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => editSchedule(schedule)}>{t('common.edit')}</Button>
+                  <Button variant="ghost" size="sm" onClick={() => toggleSchedule(schedule)}>{schedule.active ? t('actions.pause') : t('actions.resume')}</Button>
                 </div>
               </div>
             </Card>
