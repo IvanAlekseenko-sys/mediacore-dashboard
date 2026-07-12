@@ -14,7 +14,10 @@
     "active": "Активен",
     "paused": "Приостановлен",
     "demoMode": "Демо-режим",
-    "demoDescription": "Показаны примеры данных. Установите NEXT_PUBLIC_API_URL для реальных данных."
+    "demoDescription": "Показаны примеры данных. Установите NEXT_PUBLIC_API_URL для реальных данных.",
+    "retry": "Повторить",
+    "backToProjects": "← Проекты",
+    "unknownError": "Что-то пошло не так"
   },
   "nav": {
     "overview": "Обзор",
@@ -37,7 +40,7 @@
     "generateContent": "Сгенерировать контент",
     "manageProjects": "Управление проектами",
     "calendar": "Календарь",
-    "allCaughtUp": "Всё проверено — нечего xétмотривать"
+    "allCaughtUp": "Всё проверено — нечего просматривать"
   },
   "queue": {
     "title": "Очередь на проверку",
@@ -46,7 +49,17 @@
     "all": "Все",
     "itemsCount": "{count} элементов",
     "empty": "Всё проверено!",
-    "emptyDescription": "Нет контента, требующего проверки."
+    "emptyDescription": "Нет контента, требующего проверки.",
+    "editContent": "Редактирование контента",
+    "rejectReason": "Причина отклонения:",
+    "contentApproved": "Контент одобрен",
+    "contentRejected": "Контент отклонён",
+    "contentUpdated": "Контент обновлён",
+    "contentRegenerated": "Контент перегенерирован",
+    "couldNotApprove": "Не удалось одобрить контент",
+    "couldNotReject": "Не удалось отклонить контент",
+    "couldNotSave": "Не удалось сохранить контент",
+    "couldNotRegenerate": "Не удалось перегенерировать контент"
   },
   "projects": {
     "title": "Проекты",
@@ -54,7 +67,14 @@
     "empty": "Проектов пока нет",
     "emptyDescription": "Создайте первый проект, чтобы начать генерацию контента.",
     "active": "Активен",
-    "paused": "Приостановлен"
+    "paused": "Приостановлен",
+    "count": "{count} проектов",
+    "settings": "Настройки",
+    "archiveConfirm": "Архивировать «{name}»?",
+    "deleteConfirm": "УДАЛИТЬ «{name}»? Это действие нельзя отменить.",
+    "archived": "«{name}» архивирован",
+    "deleted": "«{name}» удалён",
+    "duplicated": "Проект продублирован"
   },
   "project": {
     "pendingReview": "Ожидает проверки",
@@ -93,7 +113,8 @@
     "link": "Ссылка",
     "view": "Посмотреть",
     "empty": "Публикаций пока нет",
-    "emptyDescription": "Опубликуйте контент, чтобы увидеть историю."
+    "emptyDescription": "Опубликуйте контент, чтобы увидеть историю.",
+    "backToProject": "← {name}"
   },
   "schedules": {
     "title": "Расписания",
@@ -102,7 +123,18 @@
     "emptyDescription": "Создайте расписание для автоматической генерации контента.",
     "cron": "Cron",
     "timezone": "Часовой пояс",
-    "nextRun": "Следующий запуск"
+    "nextRun": "Следующий запуск",
+    "platformPrompt": "Платформа (например, instagram):",
+    "cronPrompt": "Cron-выражение:",
+    "scheduleCreated": "Расписание создано",
+    "scheduleUpdated": "Расписание обновлено",
+    "schedulePaused": "Расписание приостановлено",
+    "scheduleResumed": "Расписание возобновлено",
+    "couldNotLoad": "Не удалось загрузить расписания",
+    "couldNotCreate": "Не удалось создать расписание",
+    "couldNotUpdate": "Не удалось обновить расписание",
+    "active": "Активно",
+    "paused": "Приостановлено"
   },
   "settings": {
     "title": "Настройки",
@@ -142,7 +174,9 @@
     "description": "Управление AI-провайдерами для генерации контента",
     "connected": "Подключён и готов",
     "notConfigured": "Не настроен",
-    "active": "Активен"
+    "active": "Активен",
+    "noProjects": "Нет проектов",
+    "configure": "Настроить"
   },
   "preferences": {
     "title": "Настройки",
@@ -169,5 +203,30 @@
     "failed": "Ошибка",
     "draft": "Черновик",
     "pending": "Ожидает"
+  },
+  "actions": {
+    "approve": "Одобрить",
+    "reject": "Отклонить",
+    "regenerate": "Перегенерировать",
+    "saveChanges": "Сохранить изменения",
+    "archive": "Архивировать",
+    "duplicate": "Дублировать",
+    "pause": "Приостановить",
+    "resume": "Возобновить",
+    "newSchedule": "Новое расписание",
+    "createSchedule": "Создать расписание"
+  },
+  "dashboard": {
+    "activeProjects": "Активные проекты",
+    "awaitingReview": "Ожидают проверки",
+    "publishedToday": "Опубликовано сегодня",
+    "aiCostToday": "Расходы на AI сегодня",
+    "projects": "Проекты",
+    "review": "Проверка",
+    "templates": "Шаблоны",
+    "notifications": "Уведомления",
+    "recentActivity": "Последняя активность",
+    "whatNeedsAttention": "Что требует вашего внимания",
+    "noDescription": "Нет описания"
   }
 }
