@@ -29,7 +29,7 @@ export default function ProjectsList() {
 
   const handleDuplicate = async (id: string) => {
     const result = await fetchJson<{ data?: any }>(`${API_URL}/api/projects/${id}/duplicate`, { method: 'POST' })
-    if (result.data) { setProjects([...projects, result.data]); toast('Project duplicated') }
+    if (result.data) { setProjects([...projects, result.data]); toast(t('projects.duplicated')) }
     setActionMenu(null)
   }
 
@@ -44,7 +44,7 @@ export default function ProjectsList() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
-        <div><h1 className="text-[20px] font-bold text-slate-900">{t('projects.title')}</h1><p className="text-[13px] text-slate-500 mt-0.5">{projects.length} project{projects.length !== 1 ? 's' : ''}</p></div>
+        <div><h1 className="text-[20px] font-bold text-slate-900">{t('projects.title')}</h1><p className="text-[13px] text-slate-500 mt-0.5">{t('projects.count', { count: projects.length })}</p></div>
         <Link href="/projects/new" className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-[13px] font-medium hover:bg-indigo-700 transition-colors">+ {t('projects.newProject')}</Link>
       </div>
 
@@ -64,7 +64,7 @@ export default function ProjectsList() {
                   </span>
                 </div>
                 <h3 className="text-[14px] font-semibold text-slate-900 mb-1">{project.name}</h3>
-                <p className="text-[12px] text-slate-500 mb-3 line-clamp-2">{project.description || project.config?.content?.niche || 'No description'}</p>
+                <p className="text-[12px] text-slate-500 mb-3 line-clamp-2">{project.description || project.config?.content?.niche || t('dashboard.noDescription')}</p>
                 <div className="flex items-center gap-2 text-[11px] text-slate-400">
                   {project.config?.publishing?.platforms?.filter((p: any) => p.enabled).map((p: any) => (
                     <span key={p.id} className="px-2 py-0.5 bg-slate-50 rounded-md capitalize">{p.id}</span>
@@ -75,10 +75,10 @@ export default function ProjectsList() {
                 <button onClick={(e) => { e.preventDefault(); setActionMenu(actionMenu === project.id ? null : project.id) }} className="w-7 h-7 rounded-lg bg-white border flex items-center justify-center text-slate-400 hover:text-slate-600 shadow-sm">⋯</button>
                 {actionMenu === project.id && (
                   <div className="absolute right-0 top-full mt-1 w-44 bg-white rounded-xl shadow-lg border py-1 z-50">
-                    <Link href={`/projects/${project.id}/settings`} className="block px-3 py-2 text-[13px] hover:bg-slate-50" onClick={() => setActionMenu(null)}>Settings</Link>
-                    <button onClick={() => handleDuplicate(project.id)} className="w-full px-3 py-2 text-left text-[13px] hover:bg-slate-50">Duplicate</button>
-                    <button onClick={() => handleArchive(project.id, project.name)} className="w-full px-3 py-2 text-left text-[13px] hover:bg-slate-50 text-amber-600">Archive</button>
-                    <button onClick={() => handleDelete(project.id, project.name)} className="w-full px-3 py-2 text-left text-[13px] hover:bg-slate-50 text-red-600">Delete</button>
+                    <Link href={`/projects/${project.id}/settings`} className="block px-3 py-2 text-[13px] hover:bg-slate-50" onClick={() => setActionMenu(null)}>{t('projects.settings')}</Link>
+                    <button onClick={() => handleDuplicate(project.id)} className="w-full px-3 py-2 text-left text-[13px] hover:bg-slate-50">{t('actions.duplicate')}</button>
+                    <button onClick={() => handleArchive(project.id, project.name)} className="w-full px-3 py-2 text-left text-[13px] hover:bg-slate-50 text-amber-600">{t('actions.archive')}</button>
+                    <button onClick={() => handleDelete(project.id, project.name)} className="w-full px-3 py-2 text-left text-[13px] hover:bg-slate-50 text-red-600">{t('common.delete')}</button>
                   </div>
                 )}
               </div>
