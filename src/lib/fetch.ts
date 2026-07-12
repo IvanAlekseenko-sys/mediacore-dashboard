@@ -35,5 +35,5 @@ export async function fetchJson<T = unknown>(url: string, options?: RequestInit)
     throw new ApiError(payload.error || payload.message || 'API request failed', response.status, payload.details)
   }
 
-  return (payload?.data ?? payload) as T
+  return (payload ?? {}) as T
 }
