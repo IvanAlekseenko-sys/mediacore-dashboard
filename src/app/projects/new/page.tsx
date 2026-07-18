@@ -18,6 +18,52 @@ const steps: WizardStep[] = [
   { id: 'review', label: 'Review', icon: '✅' },
 ]
 
+const OPENAI_MODELS = [
+  { id: 'gpt-5.4-mini', name: 'GPT-5.4-mini', label: 'Recommended', default: true },
+  { id: 'gpt-5.4', name: 'GPT-5.4', label: 'Advanced' },
+  { id: 'gpt-5.4-nano', name: 'GPT-5.4-nano', label: 'Fast & Efficient' },
+  { id: 'gpt-4.1', name: 'GPT-4.1', label: 'Legacy' },
+]
+
+const TIMEZONES = [
+  { value: 'UTC', label: 'UTC' },
+  { value: 'America/New_York', label: 'Eastern Time (ET)' },
+  { value: 'America/Chicago', label: 'Central Time (CT)' },
+  { value: 'America/Denver', label: 'Mountain Time (MT)' },
+  { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
+  { value: 'Europe/London', label: 'London (GMT/BST)' },
+  { value: 'Europe/Berlin', label: 'Berlin (CET/CEST)' },
+  { value: 'Europe/Moscow', label: 'Moscow (MSK)' },
+  { value: 'Asia/Tokyo', label: 'Tokyo (JST)' },
+  { value: 'Asia/Shanghai', label: 'Shanghai (CST)' },
+  { value: 'Australia/Sydney', label: 'Sydney (AEST)' },
+]
+
+const FREQUENCIES = [
+  { value: 'daily', label: 'Daily', cron: (hour: number) => `0 ${hour} * * *` },
+  { value: 'twice-daily', label: 'Twice Daily', cron: (hour: number) => `0 ${hour},${(hour + 12) % 24} * * *` },
+  { value: 'weekdays', label: 'Weekdays', cron: (hour: number) => `0 ${hour} * * 1-5` },
+  { value: 'weekly', label: 'Weekly', cron: (hour: number) => `0 ${hour} * * 1` },
+]
+
+function detectBrowserTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  } catch {
+    return 'UTC'
+  }
+}
+
+function timezoneToHour(tz: string): number {
+  try {
+    const now = new Date()
+    const formatter = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: tz })
+    return parseInt(formatter.format(now))
+  } catch {
+    return 9
+  }
+}
+
 export default function ProjectWizard() {
   const router = useRouter()
   const { t } = useI18n()
@@ -26,6 +72,9 @@ export default function ProjectWizard() {
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
+  const [showAdvancedAI, setShowAdvancedAI] = useState(false)
+
+  const browserTimezone = detectBrowserTimezone()
 
   const [config, setConfig] = useState({
     name: '',
@@ -38,13 +87,13 @@ export default function ProjectWizard() {
       fonts: { heading: 'Inter', body: 'Inter' },
     },
     platforms: [
-      { id: 'instagram', enabled: true, schedule: '0 9 * * *', timezone: 'UTC' },
+      { id: 'instagram', enabled: true, frequency: 'daily', publishTime: '10:00', timezone: browserTimezone },
     ],
     ai: {
       provider: 'openai',
-      model: 'gpt-4o',
+      model: 'gpt-5.4-mini',
       temperature: 0.7,
-      maxTokens: 1024,
+      maxCompletionTokens: 2048,
       systemPrompt: '',
     },
     autoApprove: false,
@@ -60,13 +109,29 @@ export default function ProjectWizard() {
       ...prev,
       niche: template.config?.ai?.promptStrategy || '',
       tone: template.config?.ai?.systemPrompt?.substring(0, 50) || '',
-      ai: { ...prev.ai, systemPrompt: template.config?.ai?.systemPrompt || '' },
-      platforms: template.config?.publishing?.platforms || prev.platforms,
+      ai: {
+        ...prev.ai,
+        systemPrompt: template.config?.ai?.systemPrompt || '',
+        model: template.config?.ai?.model || prev.ai.model,
+        temperature: template.config?.ai?.temperature || prev.ai.temperature,
+      },
+      platforms: template.config?.publishing?.platforms?.map((p: any) => ({
+        ...p,
+        frequency: 'daily',
+        publishTime: '10:00',
+        timezone: browserTimezone,
+      })) || prev.platforms,
     }))
     setStep(1)
   }
 
   const generateSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+  const generateCron = (frequency: string, publishTime: string): string => {
+    const hour = parseInt(publishTime.split(':')[0]) || 10
+    const freq = FREQUENCIES.find(f => f.value === frequency)
+    return freq ? freq.cron(hour) : `0 ${hour} * * *`
+  }
 
   const handleCreate = async () => {
     setCreating(true)
@@ -82,10 +147,23 @@ export default function ProjectWizard() {
           style: '',
           contentTypes: ['image_post'],
           autoApprove: config.autoApprove,
-          ai: config.ai,
+          ai: {
+            provider: config.ai.provider,
+            model: config.ai.model,
+            temperature: config.ai.temperature,
+            maxTokens: config.ai.maxCompletionTokens,
+            systemPrompt: config.ai.systemPrompt,
+          },
           imageGeneration: { provider: 'openai', model: 'dall-e-3', style: 'natural', size: '1024x1024' },
         },
-        publishing: { platforms: config.platforms },
+        publishing: {
+          platforms: config.platforms.map(p => ({
+            id: p.id,
+            enabled: p.enabled,
+            schedule: generateCron(p.frequency, p.publishTime),
+            timezone: p.timezone,
+          })),
+        },
         branding: config.branding,
       }
 
@@ -103,11 +181,16 @@ export default function ProjectWizard() {
     }
   }
 
+  const getModelLabel = (modelId: string) => {
+    const model = OPENAI_MODELS.find(m => m.id === modelId)
+    return model ? `${model.name} (${model.label})` : modelId
+  }
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
       <div>
-        <h1 className="text-[20px] font-bold text-slate-900">Create New Project</h1>
+        <h1 className="text-[20px] font-bold text-slate-900">{t('projects.newProject')}</h1>
         <p className="text-[13px] text-slate-500 mt-0.5">Set up a new media brand in MediaCore</p>
       </div>
 
@@ -133,7 +216,7 @@ export default function ProjectWizard() {
         {/* Step 1: Choose Template */}
         {step === 0 && (
           <div className="space-y-4">
-            <h2 className="text-[16px] font-semibold text-slate-800">Choose a Template</h2>
+            <h2 className="text-[16px] font-semibold text-slate-800">{t('templates.title')}</h2>
             <p className="text-[13px] text-slate-500">Select a starting point for your project</p>
             <div className="grid grid-cols-2 gap-3">
               {templates.map((template) => (
@@ -210,7 +293,7 @@ export default function ProjectWizard() {
                     </div>
                     <button onClick={() => {
                       if (enabled) { setConfig({ ...config, platforms: config.platforms.filter((p) => p.id !== platform) }) }
-                      else { setConfig({ ...config, platforms: [...config.platforms, { id: platform, enabled: true, schedule: '0 9 * * *', timezone: 'UTC' }] }) }
+                      else { setConfig({ ...config, platforms: [...config.platforms, { id: platform, enabled: true, frequency: 'daily', publishTime: '10:00', timezone: browserTimezone }] }) }
                     }} className={cn('px-4 py-2 rounded-lg text-[12px] font-medium transition-colors', enabled ? 'bg-red-100 text-red-700 hover:bg-red-200' : 'bg-indigo-100 text-indigo-700 hover:bg-indigo-200')}>
                       {enabled ? 'Disable' : 'Enable'}
                     </button>
@@ -225,39 +308,71 @@ export default function ProjectWizard() {
         {step === 3 && (
           <div className="space-y-4">
             <h2 className="text-[16px] font-semibold text-slate-800">AI Configuration</h2>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[12px] font-medium text-slate-600 mb-1.5">Provider</label>
-                  <select value={config.ai.provider} onChange={(e) => setConfig({ ...config, ai: { ...config.ai, provider: e.target.value } })} className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="openai">OpenAI</option>
-                    <option value="anthropic">Anthropic</option>
-                    <option value="google">Google AI</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[12px] font-medium text-slate-600 mb-1.5">Model</label>
-                  <select value={config.ai.model} onChange={(e) => setConfig({ ...config, ai: { ...config.ai, model: e.target.value } })} className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="gpt-4o">GPT-4o</option>
-                    <option value="gpt-4o-mini">GPT-4o Mini</option>
-                    <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[12px] font-medium text-slate-600 mb-1.5">Temperature ({config.ai.temperature})</label>
-                  <input type="range" min="0" max="2" step="0.1" value={config.ai.temperature} onChange={(e) => setConfig({ ...config, ai: { ...config.ai, temperature: parseFloat(e.target.value) } })} className="w-full" />
-                </div>
-                <div>
-                  <label className="block text-[12px] font-medium text-slate-600 mb-1.5">Max Tokens</label>
-                  <input type="number" value={config.ai.maxTokens} onChange={(e) => setConfig({ ...config, ai: { ...config.ai, maxTokens: parseInt(e.target.value) } })} className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
+
+            {/* Provider & Model */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[12px] font-medium text-slate-600 mb-1.5">{t('ai.provider')}</label>
+                <select value={config.ai.provider} onChange={(e) => setConfig({ ...config, ai: { ...config.ai, provider: e.target.value } })} className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="openai">OpenAI</option>
+                </select>
               </div>
               <div>
-                <label className="block text-[12px] font-medium text-slate-600 mb-1.5">System Prompt</label>
-                <textarea value={config.ai.systemPrompt} onChange={(e) => setConfig({ ...config, ai: { ...config.ai, systemPrompt: e.target.value } })} rows={6} className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500 resize-none font-mono" placeholder="You are a content writer for..." />
+                <label className="block text-[12px] font-medium text-slate-600 mb-1.5">{t('ai.model')}</label>
+                <select value={config.ai.model} onChange={(e) => setConfig({ ...config, ai: { ...config.ai, model: e.target.value } })} className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500">
+                  {OPENAI_MODELS.map(m => (
+                    <option key={m.id} value={m.id}>{m.name} {m.default ? '(Recommended)' : `— ${m.label}`}</option>
+                  ))}
+                </select>
               </div>
+            </div>
+
+            {/* System Prompt — Inherited */}
+            <div className="p-4 bg-slate-50 rounded-xl">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-[12px] font-medium text-slate-600">System Prompt</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    {selectedTemplate ? 'Inherited from selected template' : 'Will be configured in Prompt Center after project creation'}
+                  </div>
+                </div>
+                <span className="text-[10px] px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full">Auto</span>
+              </div>
+            </div>
+
+            {/* Advanced AI Settings */}
+            <div className="border rounded-xl overflow-hidden">
+              <button
+                onClick={() => setShowAdvancedAI(!showAdvancedAI)}
+                className="w-full flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+              >
+                <span className="text-[13px] font-medium text-slate-700">Advanced AI Settings</span>
+                <span className="text-[12px] text-slate-400">{showAdvancedAI ? '▲' : '▼'}</span>
+              </button>
+              {showAdvancedAI && (
+                <div className="px-4 pb-4 space-y-4 border-t">
+                  <div className="pt-4">
+                    <label className="block text-[12px] font-medium text-slate-600 mb-1.5">
+                      Temperature ({config.ai.temperature})
+                    </label>
+                    <input type="range" min="0" max="2" step="0.1" value={config.ai.temperature}
+                      onChange={(e) => setConfig({ ...config, ai: { ...config.ai, temperature: parseFloat(e.target.value) } })}
+                      className="w-full" />
+                    <div className="flex justify-between text-[10px] text-slate-400 mt-1">
+                      <span>Precise (0)</span>
+                      <span>Balanced (1)</span>
+                      <span>Creative (2)</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-medium text-slate-600 mb-1.5">Max Completion Tokens</label>
+                    <input type="number" value={config.ai.maxCompletionTokens}
+                      onChange={(e) => setConfig({ ...config, ai: { ...config.ai, maxCompletionTokens: parseInt(e.target.value) || 2048 } })}
+                      className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500" />
+                    <div className="text-[10px] text-slate-400 mt-1">Maximum tokens the model can generate in a single response</div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -266,11 +381,16 @@ export default function ProjectWizard() {
         {step === 4 && (
           <div className="space-y-4">
             <h2 className="text-[16px] font-semibold text-slate-800">Publishing Schedule</h2>
+            <p className="text-[13px] text-slate-500">Configure when content is published to each platform</p>
+
             <div className="space-y-3">
               {config.platforms.map((platform) => (
                 <div key={platform.id} className="p-4 rounded-xl border border-slate-200">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="font-medium capitalize">{platform.id}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">{platform.id === 'instagram' ? '📸' : platform.id === 'telegram' ? '✈️' : platform.id === 'tiktok' ? '🎵' : platform.id === 'youtube' ? '🎬' : '📘'}</span>
+                      <span className="font-medium capitalize text-[14px]">{platform.id}</span>
+                    </div>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="checkbox" checked={platform.enabled} onChange={(e) => {
                         const updated = config.platforms.map((p) => p.id === platform.id ? { ...p, enabled: e.target.checked } : p)
@@ -279,29 +399,51 @@ export default function ProjectWizard() {
                       <span className="text-[12px] text-slate-600">Enabled</span>
                     </label>
                   </div>
+
                   {platform.enabled && (
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-3">
+                      {/* Frequency */}
                       <div>
-                        <label className="block text-[11px] text-slate-500 mb-1">Cron Schedule</label>
-                        <input value={platform.schedule} onChange={(e) => {
-                          const updated = config.platforms.map((p) => p.id === platform.id ? { ...p, schedule: e.target.value } : p)
+                        <label className="block text-[11px] text-slate-500 mb-1">Frequency</label>
+                        <select value={platform.frequency} onChange={(e) => {
+                          const updated = config.platforms.map((p) => p.id === platform.id ? { ...p, frequency: e.target.value } : p)
                           setConfig({ ...config, platforms: updated })
-                        }} className="w-full px-3 py-2 border rounded-lg text-[13px] font-mono" />
+                        }} className="w-full px-3 py-2 border rounded-lg text-[13px]">
+                          {FREQUENCIES.map(f => (
+                            <option key={f.value} value={f.value}>{f.label}</option>
+                          ))}
+                        </select>
                       </div>
+
+                      {/* Publish Time */}
+                      <div>
+                        <label className="block text-[11px] text-slate-500 mb-1">Publish Time</label>
+                        <input type="time" value={platform.publishTime} onChange={(e) => {
+                          const updated = config.platforms.map((p) => p.id === platform.id ? { ...p, publishTime: e.target.value } : p)
+                          setConfig({ ...config, platforms: updated })
+                        }} className="w-full px-3 py-2 border rounded-lg text-[13px]" />
+                      </div>
+
+                      {/* Timezone */}
                       <div>
                         <label className="block text-[11px] text-slate-500 mb-1">Timezone</label>
                         <select value={platform.timezone} onChange={(e) => {
                           const updated = config.platforms.map((p) => p.id === platform.id ? { ...p, timezone: e.target.value } : p)
                           setConfig({ ...config, platforms: updated })
                         }} className="w-full px-3 py-2 border rounded-lg text-[13px]">
-                          <option value="UTC">UTC</option>
-                          <option value="America/New_York">Eastern (ET)</option>
-                          <option value="America/Chicago">Central (CT)</option>
-                          <option value="America/Los_Angeles">Pacific (PT)</option>
-                          <option value="Europe/London">London</option>
-                          <option value="Europe/Moscow">Moscow</option>
+                          {TIMEZONES.map(tz => (
+                            <option key={tz.value} value={tz.value}>{tz.label}</option>
+                          ))}
                         </select>
                       </div>
+                    </div>
+                  )}
+
+                  {/* Preview generated cron */}
+                  {platform.enabled && (
+                    <div className="mt-3 text-[11px] text-slate-400">
+                      Schedule: <span className="font-mono">{generateCron(platform.frequency, platform.publishTime)}</span>
+                      {' '}({TIMEZONES.find(tz => tz.value === platform.timezone)?.label || platform.timezone})
                     </div>
                   )}
                 </div>
@@ -322,7 +464,7 @@ export default function ProjectWizard() {
               </div>
               <div className="space-y-3">
                 <div className="p-4 rounded-xl bg-slate-50"><div className="text-[11px] text-slate-500 mb-1">Platforms</div><div className="flex gap-1">{config.platforms.filter((p) => p.enabled).map((p) => <span key={p.id} className="text-[11px] px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded-full capitalize">{p.id}</span>)}</div></div>
-                <div className="p-4 rounded-xl bg-slate-50"><div className="text-[11px] text-slate-500 mb-1">AI Model</div><div className="font-medium">{config.ai.provider} / {config.ai.model}</div></div>
+                <div className="p-4 rounded-xl bg-slate-50"><div className="text-[11px] text-slate-500 mb-1">AI Model</div><div className="font-medium">{getModelLabel(config.ai.model)}</div></div>
                 <div className="p-4 rounded-xl bg-slate-50"><div className="text-[11px] text-slate-500 mb-1">Brand Colors</div><div className="flex gap-2 mt-1"><div className="w-8 h-8 rounded-lg" style={{ backgroundColor: config.branding.colors.primary }} /><div className="w-8 h-8 rounded-lg" style={{ backgroundColor: config.branding.colors.secondary }} /><div className="w-8 h-8 rounded-lg" style={{ backgroundColor: config.branding.colors.accent }} /></div></div>
               </div>
             </div>
@@ -332,7 +474,7 @@ export default function ProjectWizard() {
 
       {/* Navigation */}
       <div className="flex justify-between">
-        <button onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="px-4 py-2 text-[13px] font-medium text-slate-600 bg-white border rounded-lg hover:bg-slate-50 disabled:opacity-40">Back</button>
+        <button onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="px-4 py-2 text-[13px] font-medium text-slate-600 bg-white border rounded-lg hover:bg-slate-50 disabled:opacity-40">{t('common.back')}</button>
         {step < steps.length - 1 ? (
           <button onClick={() => setStep(step + 1)} disabled={step === 1 && !config.name} className="px-4 py-2 text-[13px] font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-40">Next</button>
         ) : (

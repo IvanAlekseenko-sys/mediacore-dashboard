@@ -8,17 +8,18 @@ import { fetchJson } from '@/lib/fetch'
 import { StatusBadge, Button } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
 import { renderAllSlides } from '@/lib/carousel-renderer'
+import { t } from '@/lib/i18n'
 
 interface Slide { type: string; text: string; emphasis?: string; support?: string }
 interface ContentData { id: string; brand_id: string; type: string; status: string; title: string | null; body: string | null; metadata: any; review_notes: string | null; rejection_reason: string | null; version: number; generated_at: string; reviewed_at: string | null; created_at: string; updated_at: string }
 
 const STATUS_STEPS = [
-  { key: 'generated', label: 'Generated', icon: '✅' },
-  { key: 'assets', label: 'Assets', icon: '✅' },
-  { key: 'review', label: 'Review', icon: '🔵' },
-  { key: 'rendering', label: 'Render', icon: '⏳' },
-  { key: 'qa', label: 'QA', icon: '⏳' },
-  { key: 'publishing', label: 'Publishing', icon: '⏳' },
+  { key: 'generated', labelKey: 'content.generated', icon: '✅' },
+  { key: 'assets', labelKey: 'content.assets', icon: '✅' },
+  { key: 'review', labelKey: 'content.review', icon: '🔵' },
+  { key: 'rendering', labelKey: 'content.rendering', icon: '⏳' },
+  { key: 'qa', labelKey: 'content.qa', icon: '⏳' },
+  { key: 'publishing', labelKey: 'content.publishing', icon: '⏳' },
 ]
 
 const PROVIDER_NAMES: Record<string, string> = { openai: '🤖 OpenAI', anthropic: '🧠 Anthropic', google: '🔮 Google' }
@@ -37,7 +38,6 @@ function estimateReadingTime(text: string): string {
 }
 
 function calcCost(input: number, output: number): string {
-  // GPT-5.4-mini pricing: $0.75 input, $4.50 output per 1M tokens
   const cost = (input * 0.75 + output * 4.50) / 1_000_000
   return `$${cost.toFixed(4)}`
 }
@@ -82,23 +82,19 @@ export default function ContentEditor() {
   const renderCarousel = async () => {
     setRendering(true)
     try {
-      // Render actual carousel images using the production renderer
       const slides = content?.metadata?.slides || []
       const imageUrls = content?.metadata?.imageUrls || []
       const category = content?.metadata?.category || 'other'
 
       const renderedImages = await renderAllSlides(slides, imageUrls, category)
 
-      // Call API to record render metadata
       const result = await fetchJson<{ data?: any }>(`${API_URL}/api/render/${contentId}`, { method: 'POST' })
 
-      // Store rendered images in state
       setRenderResult({
         ...result.data,
         rendered_images: renderedImages,
       })
 
-      // Refresh content
       const c = await fetchJson<{ data?: ContentData }>(`${API_URL}/api/content/${contentId}`)
       setContent(c.data)
     } catch (e) { console.error('Render failed:', e) } finally { setRendering(false) }
@@ -140,8 +136,8 @@ export default function ContentEditor() {
   const wordCount = body.split(/\s+/).filter(Boolean).length
   const charCount = body.length
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-gray-500">Loading...</div>
-  if (!content) return <div className="flex items-center justify-center h-64 text-gray-500">Content not found</div>
+  if (loading) return <div className="flex items-center justify-center h-64 text-gray-500">{t('common.loading')}</div>
+  if (!content) return <div className="flex items-center justify-center h-64 text-gray-500">{t('content.contentNotFound')}</div>
 
   return (
     <div className="space-y-4">
@@ -153,24 +149,24 @@ export default function ContentEditor() {
             <div className="text-[12px] text-slate-400">{brand?.name}</div>
             <div className="flex items-center gap-2 mt-0.5">
               <StatusBadge status={content.status} />
-              <span className="text-[11px] text-slate-400">v{content.version || 1}</span>
+              <span className="text-[11px] text-slate-400">{t('common.version', { version: content.version || 1 })}</span>
             </div>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>
-          <Button onClick={regenerate} className="bg-purple-100 text-purple-700 hover:bg-purple-200">Regenerate</Button>
+          <Button variant="secondary" onClick={save} disabled={saving}>{saving ? t('common.saving') : t('common.save')}</Button>
+          <Button onClick={regenerate} className="bg-purple-100 text-purple-700 hover:bg-purple-200">{t('common.regenerate')}</Button>
           <Button onClick={renderCarousel} disabled={rendering} className="bg-blue-100 text-blue-700 hover:bg-blue-200">
-            {rendering ? '⏳ Rendering...' : '🎨 Render'}
+            {rendering ? `⏳ ${t('common.rendering')}` : `🎨 ${t('common.render')}`}
           </Button>
           {content.status === 'pending_review' && (
             <>
-              <Button onClick={() => setShowRevisionModal(true)} className="bg-amber-100 text-amber-700">Revision</Button>
-              <Button onClick={() => setShowRejectModal(true)} className="bg-red-100 text-red-700">Reject</Button>
-              <Button onClick={approve}>Approve</Button>
+              <Button onClick={() => setShowRevisionModal(true)} className="bg-amber-100 text-amber-700">{t('common.revision')}</Button>
+              <Button onClick={() => setShowRejectModal(true)} className="bg-red-100 text-red-700">{t('common.reject')}</Button>
+              <Button onClick={approve}>{t('common.approve')}</Button>
             </>
           )}
-          <Button onClick={() => { if (confirm('Delete this content permanently?')) { fetch(`${API_URL}/api/content/${contentId}`, { method: 'DELETE' }); router.push(`/projects/${brandId}/content`) } }} className="bg-red-100 text-red-700 hover:bg-red-200">Delete</Button>
+          <Button onClick={() => { if (confirm(t('confirmDialogs.deleteContent'))) { fetch(`${API_URL}/api/content/${contentId}`, { method: 'DELETE' }); router.push(`/projects/${brandId}/content`) } }} className="bg-red-100 text-red-700 hover:bg-red-200">{t('common.delete')}</Button>
         </div>
       </div>
 
@@ -180,9 +176,9 @@ export default function ContentEditor() {
           {/* Content Identity */}
           <div className="bg-white rounded-xl border p-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-slate-400 uppercase tracking-wider">Content ID</span>
+              <span className="text-[11px] text-slate-400 uppercase tracking-wider">{t('content.contentType')}</span>
               <button onClick={() => copy(content.id, 'ID')} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200 transition-colors">
-                {copied === 'ID' ? '✓ Copied' : '📋 Copy'}
+                {copied === 'ID' ? `✓ ${t('common.copied')}` : `📋 ${t('common.copy')}`}
               </button>
             </div>
             <div className="text-[14px] font-semibold text-slate-800 mt-1">{shortId(content.id)}</div>
@@ -193,9 +189,9 @@ export default function ContentEditor() {
           {batchId && (
             <div className="bg-white rounded-xl border p-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-slate-400 uppercase tracking-wider">Batch</span>
+                <span className="text-[11px] text-slate-400 uppercase tracking-wider">{t('content.batch')}</span>
                 <button onClick={() => copy(batchId, 'Batch')} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">
-                  {copied === 'Batch' ? '✓ Copied' : '📋'}
+                  {copied === 'Batch' ? `✓ ${t('common.copied')}` : '📋'}
                 </button>
               </div>
               <div className="text-[12px] font-medium text-slate-700 mt-1">{batchId.substring(0, 8)}...</div>
@@ -204,22 +200,22 @@ export default function ContentEditor() {
 
           {/* AI Generation Info */}
           <div className="bg-white rounded-xl border p-3 space-y-2">
-            <span className="text-[12px] font-semibold text-slate-700">AI Generation</span>
+            <span className="text-[12px] font-semibold text-slate-700">{t('content.aiGeneration')}</span>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
-              <div><span className="text-slate-400">Provider</span><div className="font-medium">{PROVIDER_NAMES[aiProvider] || aiProvider || '—'}</div></div>
-              <div><span className="text-slate-400">Model</span><div className="font-medium">{formatModel(aiModel)}</div></div>
-              <div><span className="text-slate-400">Input Tokens</span><div className="font-medium">{tokens.input?.toLocaleString() || '—'}</div></div>
-              <div><span className="text-slate-400">Output Tokens</span><div className="font-medium">{tokens.output?.toLocaleString() || '—'}</div></div>
-              <div><span className="text-slate-400">Total Tokens</span><div className="font-medium">{((tokens.input || 0) + (tokens.output || 0)).toLocaleString()}</div></div>
-              <div><span className="text-slate-400">Cost</span><div className="font-medium text-emerald-600">{calcCost(tokens.input || 0, tokens.output || 0)}</div></div>
-              <div><span className="text-slate-400">Category</span><div className="font-medium">{category || '—'}</div></div>
-              <div><span className="text-slate-400">Country</span><div className="font-medium">{countryFlag} {country}</div></div>
+              <div><span className="text-slate-400">{t('content.provider')}</span><div className="font-medium">{PROVIDER_NAMES[aiProvider] || aiProvider || '—'}</div></div>
+              <div><span className="text-slate-400">{t('content.model')}</span><div className="font-medium">{formatModel(aiModel)}</div></div>
+              <div><span className="text-slate-400">{t('content.inputTokens')}</span><div className="font-medium">{tokens.input?.toLocaleString() || '—'}</div></div>
+              <div><span className="text-slate-400">{t('content.outputTokens')}</span><div className="font-medium">{tokens.output?.toLocaleString() || '—'}</div></div>
+              <div><span className="text-slate-400">{t('content.totalTokens')}</span><div className="font-medium">{((tokens.input || 0) + (tokens.output || 0)).toLocaleString()}</div></div>
+              <div><span className="text-slate-400">{t('content.cost')}</span><div className="font-medium text-emerald-600">{calcCost(tokens.input || 0, tokens.output || 0)}</div></div>
+              <div><span className="text-slate-400">{t('content.category')}</span><div className="font-medium">{category || '—'}</div></div>
+              <div><span className="text-slate-400">{t('content.country')}</span><div className="font-medium">{countryFlag} {country}</div></div>
             </div>
           </div>
 
           {/* Workflow Status */}
           <div className="bg-white rounded-xl border p-3">
-            <span className="text-[12px] font-semibold text-slate-700">Workflow</span>
+            <span className="text-[12px] font-semibold text-slate-700">{t('content.workflow')}</span>
             <div className="flex flex-wrap items-center gap-1 mt-2">
               {STATUS_STEPS.map((step, i) => {
                 const isComplete = STATUS_STEPS.findIndex(s => s.key === workflowStep) > i
@@ -228,7 +224,7 @@ export default function ContentEditor() {
                 return (
                   <div key={step.key} className={`flex items-center gap-1 px-2 py-1 rounded text-[10px] whitespace-nowrap ${isFailed ? 'bg-red-50 text-red-700' : isCurrent ? 'bg-indigo-100 text-indigo-700 font-medium' : isComplete ? 'bg-green-50 text-green-700' : 'bg-slate-50 text-slate-400'}`}>
                     <span>{isFailed ? '🔴' : isComplete ? '✅' : isCurrent ? '🔵' : '⬜'}</span>
-                    <span>{step.label}</span>
+                    <span>{t(step.labelKey)}</span>
                   </div>
                 )
               })}
@@ -237,36 +233,36 @@ export default function ContentEditor() {
 
           {/* Editorial Stats */}
           <div className="bg-white rounded-xl border p-3">
-            <span className="text-[12px] font-semibold text-slate-700">Editorial</span>
+            <span className="text-[12px] font-semibold text-slate-700">{t('content.editorial')}</span>
             <div className="grid grid-cols-3 gap-2 mt-2 text-center">
               <div className="p-2 bg-slate-50 rounded-lg">
                 <div className="text-[14px] font-bold text-slate-800">{charCount}</div>
-                <div className="text-[10px] text-slate-400">characters</div>
+                <div className="text-[10px] text-slate-400">{t('content.charactersCount')}</div>
               </div>
               <div className="p-2 bg-slate-50 rounded-lg">
                 <div className="text-[14px] font-bold text-slate-800">{wordCount}</div>
-                <div className="text-[10px] text-slate-400">words</div>
+                <div className="text-[10px] text-slate-400">{t('content.wordsCount')}</div>
               </div>
               <div className="p-2 bg-slate-50 rounded-lg">
                 <div className="text-[14px] font-bold text-slate-800">{estimateReadingTime(body)}</div>
-                <div className="text-[10px] text-slate-400">reading</div>
+                <div className="text-[10px] text-slate-400">{t('content.readingTime')}</div>
               </div>
             </div>
             <div className="mt-2 flex items-center gap-2 text-[11px]">
-              <span className={`${charCount > 2200 ? 'text-red-500 font-medium' : 'text-slate-500'}`}>{charCount}/2200 chars</span>
+              <span className={`${charCount > 2200 ? 'text-red-500 font-medium' : 'text-slate-500'}`}>{t('content.charsLimit', { count: charCount })}</span>
               <span className="text-slate-300">·</span>
-              <span className="text-slate-500">{hashtags.length}/30 hashtags</span>
+              <span className="text-slate-500">{t('content.hashtagsCount', { count: hashtags.length })}</span>
             </div>
           </div>
 
           {/* Render Status */}
           <div className="bg-white rounded-xl border p-3">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-slate-700">Production Render</span>
+              <span className="text-[12px] font-semibold text-slate-700">{t('content.productionRender')}</span>
               {renderResult ? (
-                <span className="text-[10px] px-2 py-0.5 bg-green-100 text-green-700 rounded">✅ Rendered</span>
+                <span className="text-[10px] px-2 py-0.5 bg-green-100 text-green-700 rounded">✅ {t('content.rendered')}</span>
               ) : (
-                <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-500 rounded">Not rendered</span>
+                <span className="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-500 rounded">{t('content.notRendered')}</span>
               )}
             </div>
             {renderResult ? (
@@ -277,13 +273,13 @@ export default function ContentEditor() {
                 <div><span className="text-slate-400">Renderer</span><div className="font-medium text-[10px]">{renderResult.renderer || 'v1.0'}</div></div>
               </div>
             ) : (
-              <div className="mt-2 text-[11px] text-slate-400">Click Render to generate production PNG</div>
+              <div className="mt-2 text-[11px] text-slate-400">{t('content.renderClickHint')}</div>
             )}
           </div>
 
           {/* Version History */}
           <div className="bg-white rounded-xl border p-3">
-            <span className="text-[12px] font-semibold text-slate-700">Versions</span>
+            <span className="text-[12px] font-semibold text-slate-700">{t('content.versions')}</span>
             <div className="mt-2 space-y-1">
               {versions.slice(0, 5).map((v) => (
                 <div key={v.id} className="flex items-center justify-between text-[11px] py-1.5 border-b border-slate-50 last:border-0">
@@ -297,7 +293,7 @@ export default function ContentEditor() {
                   <span className="text-[10px] text-slate-400">{v.created_by || 'system'}</span>
                 </div>
               ))}
-              {versions.length === 0 && <div className="text-[11px] text-slate-400">No version history</div>}
+              {versions.length === 0 && <div className="text-[11px] text-slate-400">{t('common.noVersionHistory')}</div>}
             </div>
           </div>
 
@@ -305,9 +301,9 @@ export default function ContentEditor() {
           {hashtags.length > 0 && (
             <div className="bg-white rounded-xl border p-3">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[12px] font-semibold text-slate-700">Hashtags ({hashtags.length})</span>
+                <span className="text-[12px] font-semibold text-slate-700">{t('content.hashtags', { count: hashtags.length })}</span>
                 <div className="flex gap-1">
-                  <button onClick={() => copyHashtags()} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'Hashtags' ? '✓ Copied' : 'Copy All'}</button>
+                  <button onClick={() => copyHashtags()} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'Hashtags' ? `✓ ${t('common.copied')}` : t('content.copyAll')}</button>
                 </div>
               </div>
               <div className="flex flex-wrap gap-1">
@@ -322,13 +318,13 @@ export default function ContentEditor() {
 
           {/* Quick Links */}
           <div className="bg-white rounded-xl border p-3">
-            <span className="text-[12px] font-semibold text-slate-700">Quick Links</span>
+            <span className="text-[12px] font-semibold text-slate-700">{t('content.quickLinks')}</span>
             <div className="grid grid-cols-2 gap-1.5 mt-2">
               {[
-                { label: 'Prompt Center', href: `/projects/${brandId}/prompts` },
-                { label: 'AI Configuration', href: `/projects/${brandId}/ai-config` },
-                { label: 'Asset Center', href: `/projects/${brandId}/assets` },
-                { label: 'Mission Control', href: `/` },
+                { label: t('content.promptCenter'), href: `/projects/${brandId}/prompts` },
+                { label: t('content.aiConfiguration'), href: `/projects/${brandId}/ai-config` },
+                { label: t('content.assetCenter'), href: `/projects/${brandId}/assets` },
+                { label: t('content.missionControl'), href: `/` },
               ].map(link => (
                 <Link key={link.href} href={link.href} className="text-[11px] px-2 py-1.5 bg-slate-50 rounded-lg hover:bg-slate-100 text-slate-600 transition-colors">{link.label}</Link>
               ))}
@@ -344,15 +340,14 @@ export default function ContentEditor() {
               <div className="px-4 py-2 border-b flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   {countryFlag && <span className="text-lg">{countryFlag}</span>}
-                  <span className="text-[12px] font-semibold text-slate-700">{headline || 'Carousel Preview'}</span>
+                  <span className="text-[12px] font-semibold text-slate-700">{headline || t('content.carouselPreview')}</span>
                   {renderResult?.rendered_images && (
-                    <span className="text-[10px] px-2 py-0.5 bg-green-100 text-green-700 rounded">Production Render</span>
+                    <span className="text-[10px] px-2 py-0.5 bg-green-100 text-green-700 rounded">{t('content.productionLabel')}</span>
                   )}
                 </div>
                 <span className="text-[11px] text-slate-400">{activeSlide + 1} / {slides.length}</span>
               </div>
               <div className="aspect-[4/5] relative bg-[#0d1b2a] overflow-hidden">
-                {/* Show rendered image if available, otherwise show preview */}
                 {renderResult?.rendered_images?.[activeSlide] ? (
                   <img src={renderResult.rendered_images[activeSlide]} alt={`Rendered slide ${activeSlide + 1}`} className="absolute inset-0 w-full h-full object-contain" />
                 ) : imageUrls[activeSlide] ? (
@@ -360,7 +355,6 @@ export default function ContentEditor() {
                 ) : imageUrls[0] ? (
                   <img src={imageUrls[0]} alt="" className="absolute inset-0 w-full h-full object-cover" />
                 ) : null}
-                {/* Gradient overlays */}
                 {!renderResult?.rendered_images?.[activeSlide] && (
                   <>
                     <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 350px, rgba(0,0,0,0) 850px, rgba(0,0,0,0.85) 100%)' }} />
@@ -371,7 +365,6 @@ export default function ContentEditor() {
                     </div>
                   </>
                 )}
-                {/* Text overlays - only show when not using rendered images */}
                 {!renderResult?.rendered_images?.[activeSlide] && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center px-[60px]">
                     {slides[activeSlide]?.type === 'intro' ? (
@@ -406,16 +399,16 @@ export default function ContentEditor() {
               </div>
             </div>
           ) : (
-            <div className="bg-white rounded-xl border p-12 text-center text-slate-400">No slides generated</div>
+            <div className="bg-white rounded-xl border p-12 text-center text-slate-400">{t('content.noSlidesGenerated')}</div>
           )}
 
           {/* Caption */}
           <div className="bg-white rounded-xl border p-3">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[12px] font-semibold text-slate-700">Caption</span>
+              <span className="text-[12px] font-semibold text-slate-700">{t('content.caption')}</span>
               <div className="flex gap-1">
-                <button onClick={() => copyCaption(false)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'Caption' ? '✓ Copied' : 'Copy All'}</button>
-                <button onClick={() => copyCaption(true)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'NoTags' ? '✓ Copied' : 'w/o Tags'}</button>
+                <button onClick={() => copyCaption(false)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'Caption' ? `✓ ${t('common.copied')}` : t('content.copyAll')}</button>
+                <button onClick={() => copyCaption(true)} className="text-[10px] px-2 py-0.5 bg-slate-100 rounded hover:bg-slate-200">{copied === 'NoTags' ? `✓ ${t('common.copied')}` : t('content.withoutTags')}</button>
               </div>
             </div>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} className="w-full px-3 py-2 border rounded-lg text-[13px] leading-relaxed resize-none focus:ring-2 focus:ring-indigo-500" />
@@ -432,11 +425,11 @@ export default function ContentEditor() {
       {showRejectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-medium mb-4">Reject Content</h3>
-            <textarea value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} placeholder="Reason..." rows={4} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            <h3 className="text-lg font-medium mb-4">{t('content.rejectContent')}</h3>
+            <textarea value={rejectionReason} onChange={(e) => setRejectionReason(e.target.value)} placeholder={t('content.reasonPlaceholder')} rows={4} className="w-full px-3 py-2 border rounded-lg text-sm" />
             <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setShowRejectModal(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg">Cancel</button>
-              <button onClick={reject} className="px-4 py-2 text-sm bg-red-600 text-white rounded-lg">Reject</button>
+              <button onClick={() => setShowRejectModal(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg">{t('common.cancel')}</button>
+              <button onClick={reject} className="px-4 py-2 text-sm bg-red-600 text-white rounded-lg">{t('common.reject')}</button>
             </div>
           </div>
         </div>
@@ -444,11 +437,11 @@ export default function ContentEditor() {
       {showRevisionModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-medium mb-4">Request Revision</h3>
-            <textarea value={revisionNotes} onChange={(e) => setRevisionNotes(e.target.value)} placeholder="Feedback..." rows={4} className="w-full px-3 py-2 border rounded-lg text-sm" />
+            <h3 className="text-lg font-medium mb-4">{t('content.requestRevision')}</h3>
+            <textarea value={revisionNotes} onChange={(e) => setRevisionNotes(e.target.value)} placeholder={t('content.feedbackPlaceholder')} rows={4} className="w-full px-3 py-2 border rounded-lg text-sm" />
             <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setShowRevisionModal(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg">Cancel</button>
-              <button onClick={requestRevision} className="px-4 py-2 text-sm bg-amber-600 text-white rounded-lg">Request Revision</button>
+              <button onClick={() => setShowRevisionModal(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg">{t('common.cancel')}</button>
+              <button onClick={requestRevision} className="px-4 py-2 text-sm bg-amber-600 text-white rounded-lg">{t('content.requestRevision')}</button>
             </div>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
+import { t } from '@/lib/i18n'
 
 interface Asset {
   id: string
@@ -76,7 +77,7 @@ export default function AssetCenter() {
   }
 
   const deleteAsset = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this asset?')) return
+    if (!confirm(t('assets.deleteConfirm'))) return
     try {
       await fetch(`${API_URL}/api/assets/${id}`, { method: 'DELETE' })
       loadData()
@@ -92,7 +93,7 @@ export default function AssetCenter() {
       const result = await fetchJson<{ data?: Asset[] }>(
         `${API_URL}/api/assets/brand/${brandId}/search?q=${encodeURIComponent(searchQuery)}`
       )
-      setAssets(result.data || [])
+      setAssets(result.result || [])
     } catch (e) { console.error(e) }
   }
 
@@ -106,17 +107,27 @@ export default function AssetCenter() {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
   }
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-gray-500">Loading...</div>
+  const typeLabels: Record<string, string> = {
+    all: t('assets.all'),
+    logo: t('assets.logo'),
+    image: t('assets.image'),
+    font: t('assets.font'),
+    music: t('assets.music'),
+    video: t('assets.video'),
+    document: t('assets.document'),
+  }
+
+  if (loading) return <div className="flex items-center justify-center h-64 text-gray-500">{t('common.loading')}</div>
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link href={`/projects/${brandId}`} className="text-gray-500 hover:text-gray-700">← Back</Link>
-          <h1 className="text-xl font-semibold">Asset Center</h1>
+          <Link href={`/projects/${brandId}`} className="text-gray-500 hover:text-gray-700">← {t('common.back')}</Link>
+          <h1 className="text-xl font-semibold">{t('assets.title')}</h1>
         </div>
         <button onClick={() => setShowUploadModal(true)} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg">
-          Upload Assets
+          {t('assets.upload')}
         </button>
       </div>
 
@@ -124,19 +135,19 @@ export default function AssetCenter() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-white rounded-xl border p-4 text-center">
             <div className="text-2xl font-bold text-blue-600">{stats.total}</div>
-            <div className="text-sm text-gray-500">Total</div>
+            <div className="text-sm text-gray-500">{t('assets.total')}</div>
           </div>
           <div className="bg-white rounded-xl border p-4 text-center">
             <div className="text-2xl font-bold text-green-600">{stats.byType.image || 0}</div>
-            <div className="text-sm text-gray-500">Images</div>
+            <div className="text-sm text-gray-500">{t('assets.images')}</div>
           </div>
           <div className="bg-white rounded-xl border p-4 text-center">
             <div className="text-2xl font-bold text-purple-600">{stats.byType.font || 0}</div>
-            <div className="text-sm text-gray-500">Fonts</div>
+            <div className="text-sm text-gray-500">{t('assets.fonts')}</div>
           </div>
           <div className="bg-white rounded-xl border p-4 text-center">
             <div className="text-2xl font-bold text-orange-600">{formatFileSize(stats.totalSize)}</div>
-            <div className="text-sm text-gray-500">Size</div>
+            <div className="text-sm text-gray-500">{t('assets.size')}</div>
           </div>
         </div>
       )}
@@ -148,20 +159,20 @@ export default function AssetCenter() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && searchAssets()}
-              placeholder="Search assets..."
+              placeholder={t('assets.searchPlaceholder')}
               className="flex-1 px-3 py-2 border rounded-lg text-sm"
             />
-            <button onClick={searchAssets} className="px-4 py-2 bg-gray-100 rounded-lg text-sm">Search</button>
+            <button onClick={searchAssets} className="px-4 py-2 bg-gray-100 rounded-lg text-sm">{t('assets.search')}</button>
           </div>
         </div>
         <div className="flex gap-2">
-          {['all', 'logo', 'image', 'font', 'music'].map((t) => (
+          {['all', 'logo', 'image', 'font', 'music'].map((tp) => (
             <button
-              key={t}
-              onClick={() => setFilter(t)}
-              className={`px-3 py-1.5 text-sm rounded-lg ${filter === t ? 'bg-blue-100 text-blue-700' : 'bg-gray-100'}`}
+              key={tp}
+              onClick={() => setFilter(tp)}
+              className={`px-3 py-1.5 text-sm rounded-lg ${filter === tp ? 'bg-blue-100 text-blue-700' : 'bg-gray-100'}`}
             >
-              {t === 'all' ? 'All' : t.charAt(0).toUpperCase() + t.slice(1)}
+              {typeLabels[tp] || tp}
             </button>
           ))}
         </div>
@@ -185,12 +196,12 @@ export default function AssetCenter() {
             </div>
             <div>
               <div className="font-medium text-sm truncate">{asset.name}</div>
-              <div className="text-xs text-gray-500">{asset.type}</div>
+              <div className="text-xs text-gray-500">{typeLabels[asset.type] || asset.type}</div>
             </div>
             <div className="flex gap-2">
               {asset.url && (
                 <a href={asset.url} target="_blank" rel="noopener noreferrer" className="flex-1 px-3 py-1.5 text-sm bg-gray-100 rounded-lg text-center">
-                  View
+                  {t('assets.view')}
                 </a>
               )}
               <button onClick={() => deleteAsset(asset.id)} className="px-3 py-1.5 text-sm bg-red-100 text-red-600 rounded-lg">
@@ -200,39 +211,39 @@ export default function AssetCenter() {
           </div>
         ))}
         {filteredAssets.length === 0 && (
-          <div className="col-span-full text-center text-gray-500 py-12">No assets found</div>
+          <div className="col-span-full text-center text-gray-500 py-12">{t('assets.noAssets')}</div>
         )}
       </div>
 
       {showUploadModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 w-full max-w-md">
-            <h3 className="text-lg font-medium mb-4">Upload Assets</h3>
+            <h3 className="text-lg font-medium mb-4">{t('assets.uploadAssets')}</h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t('assets.uploadType')}</label>
                 <select value={uploadType} onChange={(e) => setUploadType(e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">
-                  <option value="logo">Logo</option>
-                  <option value="image">Image</option>
-                  <option value="font">Font</option>
-                  <option value="music">Music</option>
-                  <option value="video">Video</option>
-                  <option value="document">Document</option>
+                  <option value="logo">{t('assets.logo')}</option>
+                  <option value="image">{t('assets.image')}</option>
+                  <option value="font">{t('assets.font')}</option>
+                  <option value="music">{t('assets.music')}</option>
+                  <option value="video">{t('assets.video')}</option>
+                  <option value="document">{t('assets.document')}</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Files</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t('assets.files')}</label>
                 <input type="file" multiple onChange={(e) => setSelectedFiles(e.target.files)} className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Tags</label>
-                <input value={uploadTags} onChange={(e) => setUploadTags(e.target.value)} placeholder="brand, logo" className="w-full px-3 py-2 border rounded-lg text-sm" />
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t('assets.tags')}</label>
+                <input value={uploadTags} onChange={(e) => setUploadTags(e.target.value)} placeholder={t('assets.tagsPlaceholder')} className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">
-              <button onClick={() => setShowUploadModal(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg">Cancel</button>
+              <button onClick={() => setShowUploadModal(false)} className="px-4 py-2 text-sm bg-gray-100 rounded-lg">{t('common.cancel')}</button>
               <button onClick={uploadFiles} disabled={uploading || !selectedFiles} className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg disabled:opacity-50">
-                {uploading ? 'Uploading...' : 'Upload'}
+                {uploading ? t('assets.uploading') : t('assets.upload')}
               </button>
             </div>
           </div>

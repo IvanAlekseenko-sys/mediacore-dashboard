@@ -38,7 +38,7 @@ export default function TemplateCenter() {
         promptStrategy: 'single-fact',
         systemPrompt: '',
         temperature: 0.7,
-        model: 'gpt-4o'
+        model: 'gpt-5.4-mini'
       },
       imageGeneration: { enabled: true, style: 'illustration', size: '1024x1024' },
       publishing: {
@@ -166,7 +166,7 @@ export default function TemplateCenter() {
               category: '',
               config: {
                 contentTypes: ['image_post'],
-                ai: { promptStrategy: 'single-fact', systemPrompt: '', temperature: 0.7, model: 'gpt-4o' },
+                ai: { promptStrategy: 'single-fact', systemPrompt: '', temperature: 0.7, model: 'gpt-5.4-mini' },
                 imageGeneration: { enabled: true, style: 'illustration', size: '1024x1024' },
                 publishing: { platforms: [{ id: 'instagram', enabled: true, defaultSchedule: '0 9 * * *' }], captionStyle: 'fact-with-emoji', hashtagStrategy: '3-5-relevant' },
                 review: { autoApprove: false, requireImage: true },

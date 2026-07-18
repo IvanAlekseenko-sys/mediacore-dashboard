@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
+import { t } from '@/lib/i18n'
 
 interface Prompt {
   id: string
@@ -43,7 +44,7 @@ export default function GenerateContent() {
 
   const generate = async () => {
     if (!selectedPrompt) {
-      setError('Please select a prompt')
+      setError(t('generate.pleaseSelectPrompt'))
       return
     }
 
@@ -52,7 +53,6 @@ export default function GenerateContent() {
     setResult(null)
 
     try {
-      // Build topic from variables
       const topic = Object.values(variables).join(' ')
 
       const res = await fetch(`${API_URL}/api/content/brand/${brandId}/generate-now`, {
@@ -66,38 +66,38 @@ export default function GenerateContent() {
       if (data.success) {
         setResult(data.data)
       } else {
-        setError(data.error || 'Generation failed')
+        setError(data.error || t('generate.generationFailed'))
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Network error')
+      setError(e instanceof Error ? e.message : t('generate.networkError'))
     } finally {
       setGenerating(false)
     }
   }
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-slate-400">Loading...</div>
+  if (loading) return <div className="flex items-center justify-center h-64 text-slate-400">{t('common.loading')}</div>
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href={`/projects/${brandId}`} className="text-slate-400 hover:text-slate-600">← Back</Link>
-        <h1 className="text-xl font-semibold">Generate Content</h1>
+        <Link href={`/projects/${brandId}`} className="text-slate-400 hover:text-slate-600">← {t('common.back')}</Link>
+        <h1 className="text-xl font-semibold">{t('generate.title')}</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Configuration */}
         <div className="bg-white rounded-xl border p-6 space-y-4">
-          <h2 className="text-lg font-medium">Configuration</h2>
+          <h2 className="text-lg font-medium">{t('generate.configuration')}</h2>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Select Prompt</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{t('generate.selectPrompt')}</label>
             <select
               value={selectedPrompt}
               onChange={(e) => setSelectedPrompt(e.target.value)}
               className="w-full px-3 py-2 border rounded-lg text-sm"
             >
               {prompts.length === 0 ? (
-                <option value="">No prompts available</option>
+                <option value="">{t('generate.noPromptsAvailable')}</option>
               ) : (
                 prompts.map(p => (
                   <option key={p.id} value={p.id}>{p.name}</option>
@@ -108,7 +108,7 @@ export default function GenerateContent() {
 
           {selectedPromptData && selectedPromptData.variables?.length > 0 && (
             <div className="space-y-3">
-              <label className="block text-sm font-medium text-gray-700">Variables</label>
+              <label className="block text-sm font-medium text-gray-700">{t('generate.variables')}</label>
               {selectedPromptData.variables.map(v => (
                 <div key={v.name}>
                   <label className="block text-xs text-gray-500 mb-1">{v.description || v.name}</label>
@@ -126,9 +126,9 @@ export default function GenerateContent() {
           {prompts.length === 0 && (
             <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
               <p className="text-sm text-yellow-700">
-                No prompts configured.{' '}
+                {t('generate.noPromptsConfigured')}{' '}
                 <Link href={`/projects/${brandId}/prompts`} className="underline">
-                  Create a prompt first
+                  {t('generate.createPromptFirst')}
                 </Link>
               </p>
             </div>
@@ -139,7 +139,7 @@ export default function GenerateContent() {
             disabled={generating || !selectedPrompt}
             className="w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {generating ? 'Generating...' : 'Generate Content'}
+            {generating ? t('generate.generating') : t('generate.generateContent')}
           </button>
 
           {error && (
@@ -151,25 +151,25 @@ export default function GenerateContent() {
 
         {/* Result */}
         <div className="bg-white rounded-xl border p-6">
-          <h2 className="text-lg font-medium mb-4">Result</h2>
+          <h2 className="text-lg font-medium mb-4">{t('generate.result')}</h2>
 
           {result ? (
             <div className="space-y-4">
               <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-sm text-green-700 font-medium">Content generated successfully!</p>
+                <p className="text-sm text-green-700 font-medium">{t('generate.generatedSuccessfully')}</p>
               </div>
 
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Status</label>
+                <label className="block text-xs text-gray-500 mb-1">{t('generate.status')}</label>
                 <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-700 rounded-full">
                   {result.status || 'pending_review'}
                 </span>
               </div>
 
               <div>
-                <label className="block text-xs text-gray-500 mb-1">Content</label>
+                <label className="block text-xs text-gray-500 mb-1">{t('generate.content')}</label>
                 <div className="p-3 bg-gray-50 rounded-lg text-sm whitespace-pre-wrap max-h-64 overflow-y-auto">
-                  {result.body || 'No content generated'}
+                  {result.body || t('generate.noContentGenerated')}
                 </div>
               </div>
 
@@ -178,20 +178,20 @@ export default function GenerateContent() {
                   href={`/projects/${brandId}/content/${result.id}`}
                   className="flex-1 px-4 py-2 text-sm text-center bg-gray-100 rounded-lg hover:bg-gray-200"
                 >
-                  View Content
+                  {t('generate.viewContent')}
                 </Link>
                 <Link
                   href={`/projects/${brandId}/content`}
                   className="flex-1 px-4 py-2 text-sm text-center bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
                 >
-                  Go to Content
+                  {t('generate.goToContent')}
                 </Link>
               </div>
             </div>
           ) : (
             <div className="text-center text-gray-400 py-12">
               <div className="text-4xl mb-3">✨</div>
-              <p className="text-sm">Configure and generate content</p>
+              <p className="text-sm">{t('generate.configureAndGenerate')}</p>
             </div>
           )}
         </div>
