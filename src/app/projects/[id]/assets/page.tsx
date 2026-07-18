@@ -93,7 +93,7 @@ export default function AssetCenter() {
       const result = await fetchJson<{ data?: Asset[] }>(
         `${API_URL}/api/assets/brand/${brandId}/search?q=${encodeURIComponent(searchQuery)}`
       )
-      setAssets(result.result || [])
+      setAssets(result.data || [])
     } catch (e) { console.error(e) }
   }
 
