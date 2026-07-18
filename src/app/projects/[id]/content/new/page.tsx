@@ -27,16 +27,17 @@ export default function GenerateContent() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
+  const loadPrompts = async () => {
+    try {
+      const res = await fetchJson<{ data?: Prompt[] }>(`${API_URL}/api/prompts/brand/${brandId}`)
+      setPrompts(res.data || [])
+      if (res.data && res.data.length > 0 && !selectedPrompt) {
+        setSelectedPrompt(res.data[0].id)
+      }
+    } catch (e) { console.error(e) } finally { setLoading(false) }
+  }
+
   useEffect(() => {
-    const loadPrompts = async () => {
-      try {
-        const res = await fetchJson<{ data?: Prompt[] }>(`${API_URL}/api/prompts/brand/${brandId}`)
-        setPrompts(res.data || [])
-        if (res.data && res.data.length > 0) {
-          setSelectedPrompt(res.data[0].id)
-        }
-      } catch (e) { console.error(e) } finally { setLoading(false) }
-    }
     loadPrompts()
   }, [brandId])
 
@@ -125,12 +126,23 @@ export default function GenerateContent() {
 
           {prompts.length === 0 && (
             <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <p className="text-sm text-yellow-700">
-                {t('generate.noPromptsConfigured')}{' '}
-                <Link href={`/projects/${brandId}/prompts`} className="underline">
+              <p className="text-sm text-yellow-700 mb-3">
+                {t('generate.noPromptsConfigured')}
+              </p>
+              <div className="flex gap-2">
+                <Link
+                  href={`/projects/${brandId}/prompts`}
+                  className="px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
+                >
                   {t('generate.createPromptFirst')}
                 </Link>
-              </p>
+                <button
+                  onClick={() => loadPrompts()}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border rounded-lg hover:bg-slate-50"
+                >
+                  {t('common.refresh')}
+                </button>
+              </div>
             </div>
           )}
 
