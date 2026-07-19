@@ -59,7 +59,11 @@ export default function GenerateContent() {
       const res = await fetch(`${API_URL}/api/content/brand/${brandId}/generate-now`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic: topic || 'Interesting geography fact' })
+        body: JSON.stringify({
+          topic: topic || undefined,
+          promptId: selectedPrompt || undefined,
+          variables: Object.keys(variables).length > 0 ? variables : undefined,
+        })
       })
 
       const data = await res.json()
