@@ -7,7 +7,6 @@ import { API_URL } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
 import { StatusBadge, Button } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
-import { renderAllSlides } from '@/lib/carousel-renderer'
 import { t } from '@/lib/i18n'
 
 interface Slide { type: string; text: string; emphasis?: string; support?: string }
@@ -82,22 +81,26 @@ export default function ContentEditor() {
   const renderCarousel = async () => {
     setRendering(true)
     try {
-      const slides = content?.metadata?.slides || []
-      const imageUrls = content?.metadata?.imageUrls || []
-      const category = content?.metadata?.category || 'other'
+      // Use the new Rendering Platform via /definition endpoint
+      const definitionResult = await fetchJson<{ data?: any }>(`${API_URL}/api/render/${contentId}/definition`, { method: 'POST' })
 
-      const renderedImages = await renderAllSlides(slides, imageUrls, category)
-
-      const result = await fetchJson<{ data?: any }>(`${API_URL}/api/render/${contentId}`, { method: 'POST' })
-
-      setRenderResult({
-        ...result.data,
-        rendered_images: renderedImages,
-      })
+      if (definitionResult.data) {
+        // Store the definition for preview rendering
+        setRenderResult({
+          status: 'completed',
+          rendered_at: new Date().toISOString(),
+          definition: definitionResult.data,
+          rendered_images: [], // Will be populated by preview adapter
+        })
+      }
 
       const c = await fetchJson<{ data?: ContentData }>(`${API_URL}/api/content/${contentId}`)
       setContent(c.data)
-    } catch (e) { console.error('Render failed:', e) } finally { setRendering(false) }
+    } catch (e) {
+      console.error('Render failed:', e)
+    } finally {
+      setRendering(false)
+    }
   }
 
   useEffect(() => {
@@ -361,7 +364,7 @@ export default function ContentEditor() {
                     <div className="absolute inset-x-0" style={{ top: '26%', height: '37%', background: 'rgba(0,0,0,0.25)' }} />
                     <div className="absolute top-[48px] left-[60px] flex items-center gap-2 opacity-80">
                       <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="1.5"><circle cx="14" cy="14" r="12" /><ellipse cx="14" cy="14" rx="12" ry="3" /><ellipse cx="14" cy="14" rx="4" ry="12" /></svg>
-                      <span className="text-white text-[15px] font-bold tracking-wide" style={{ fontFamily: 'Montserrat, sans-serif' }}>DAILY GLOBE FACTS</span>
+                      <span className="text-white text-[15px] font-bold tracking-wide" style={{ fontFamily: 'Montserrat, sans-serif' }}>{brand?.name || 'MediaCore'}</span>
                     </div>
                   </>
                 )}
