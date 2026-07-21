@@ -86,7 +86,7 @@ export class PreviewAdapter {
     if (node.style.fontFamily) this.ctx.font = `${node.style.fontWeight || 400} ${node.style.fontSize || 16}px ${node.style.fontFamily}`
     if (node.style.textAlign) this.ctx.textAlign = node.style.textAlign
     if (node.style.textBaseline) this.ctx.textBaseline = node.style.textBaseline as any
-    if (node.style.opacity !== undefined) this.ctx.globalAlpha = node.style.opacity
+    if (node.opacity !== undefined) this.ctx.globalAlpha = node.opacity
 
     // Draw text
     this.ctx.fillText(node.content, node.x, node.y)
