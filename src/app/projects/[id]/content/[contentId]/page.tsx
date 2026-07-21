@@ -65,12 +65,18 @@ export default function ContentEditor() {
 
   useEffect(() => {
     const f = async () => {
+      console.info('[Review] Loading content for', contentId)
       try {
         const [c, b, v] = await Promise.all([
           fetchJson<{ data?: ContentData }>(`${API_URL}/api/content/${contentId}`),
           fetchJson<{ data?: any }>(`${API_URL}/api/brands/${brandId}`),
           fetchJson<{ data?: any[] }>(`${API_URL}/api/content/${contentId}/versions`),
         ])
+        console.info('[Review] Content loaded:', {
+          aiModel: c.data?.metadata?.aiModel,
+          brandName: b.data?.name,
+          hasSlides: !!c.data?.metadata?.slides,
+        })
         setContent(c.data); setBrand(b.data); setBody(c.data?.body || ''); setTitle(c.data?.title || ''); setVersions(v.data || [])
         setRenderResult(c.data?.metadata?.render || null)
       } catch (e) { console.error(e) } finally { setLoading(false) }
@@ -79,25 +85,27 @@ export default function ContentEditor() {
   }, [contentId, brandId])
 
   const renderCarousel = async () => {
+    console.info('[Review] renderCarousel called')
     setRendering(true)
     try {
       // Use the new Rendering Platform via /definition endpoint
+      console.info('[Review] Calling /definition endpoint')
       const definitionResult = await fetchJson<{ data?: any }>(`${API_URL}/api/render/${contentId}/definition`, { method: 'POST' })
+      console.info('[Review] /definition response:', definitionResult.data?.metadata?.brandName)
 
       if (definitionResult.data) {
-        // Store the definition for preview rendering
         setRenderResult({
           status: 'completed',
           rendered_at: new Date().toISOString(),
           definition: definitionResult.data,
-          rendered_images: [], // Will be populated by preview adapter
+          rendered_images: [],
         })
       }
 
       const c = await fetchJson<{ data?: ContentData }>(`${API_URL}/api/content/${contentId}`)
       setContent(c.data)
     } catch (e) {
-      console.error('Render failed:', e)
+      console.error('[Review] Render failed:', e)
     } finally {
       setRendering(false)
     }
