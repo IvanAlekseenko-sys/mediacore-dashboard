@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/Sidebar'
 import { LanguageSelector } from '@/components/LanguageSelector'
 import { useI18n } from '@/contexts/I18nContext'
+import { useAuth } from '@/contexts/AuthContext'
+import { IS_CONFIGURED } from '@/lib/config'
 
 const MOBILE_NAV = [
   { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
@@ -14,6 +16,49 @@ const MOBILE_NAV = [
   { href: '/ai', label: 'AI', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
   { href: '/settings', label: 'Settings', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' },
 ]
+
+function UserSection() {
+  const { user, signOut } = useAuth()
+  const displayName = user?.email?.split('@')[0] || 'Admin'
+  const initial = displayName.charAt(0).toUpperCase()
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 text-[11px] font-medium">
+        {initial}
+      </div>
+      <span className="text-[13px] text-slate-600">{displayName}</span>
+    </div>
+  )
+}
+
+function MobileUserSection() {
+  const { user, signOut } = useAuth()
+  const displayName = user?.email?.split('@')[0] || 'Admin'
+  const initial = displayName.charAt(0).toUpperCase()
+  const email = user?.email || 'admin@mediacore'
+
+  return (
+    <div className="px-4 py-4 border-t border-slate-800">
+      <div className="flex items-center gap-3">
+        <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 text-xs">{initial}</div>
+        <div className="flex-1">
+          <div className="text-[13px] text-slate-200 font-medium">{displayName}</div>
+          <div className="text-[11px] text-slate-500">{email}</div>
+        </div>
+        {signOut && (
+          <button
+            onClick={() => signOut()}
+            className="text-[11px] text-slate-500 hover:text-slate-300"
+            title="Sign out"
+          >
+            Sign out
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useI18n()
@@ -86,16 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               })}
             </nav>
 
-            {/* User info */}
-            <div className="px-4 py-4 border-t border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 text-xs">A</div>
-                <div>
-                  <div className="text-[13px] text-slate-200 font-medium">Admin</div>
-                  <div className="text-[11px] text-slate-500">admin@mediacore</div>
-                </div>
-              </div>
-            </div>
+            <MobileUserSection />
           </div>
         </div>
       )}
@@ -128,10 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-4">
             <LanguageSelector />
             <div className="h-5 w-px bg-slate-200" />
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 text-[11px] font-medium">A</div>
-              <span className="text-[13px] text-slate-600">Admin</span>
-            </div>
+            <UserSection />
           </div>
         </header>
 

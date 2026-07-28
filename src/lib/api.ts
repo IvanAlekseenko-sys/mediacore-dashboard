@@ -1,4 +1,5 @@
 import { API_URL } from './config.js'
+import { getAccessToken } from './auth-store.js'
 
 interface APIResponse<T> {
   success: boolean
@@ -8,13 +9,23 @@ interface APIResponse<T> {
 }
 
 async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = getAccessToken()
+
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },
   })
+
+  if (response.status === 401) {
+    if (typeof window !== 'undefined') {
+      window.location.href = '/login'
+    }
+    throw new Error('Authentication required')
+  }
 
   const json: APIResponse<T> = await response.json()
 
