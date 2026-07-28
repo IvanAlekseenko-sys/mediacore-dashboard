@@ -3,8 +3,9 @@
 import { useEffect, type ReactNode } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { IS_CONFIGURED } from '@/lib/config'
+import { IS_CONFIGURED, IS_AUTH_CONFIGURED } from '@/lib/config'
 
+// TODO: Consolidate IS_CONFIGURED, IS_AUTH_CONFIGURED, and demo mode into a single runtime mode flag.
 const PUBLIC_PATHS = ['/login']
 
 export function AuthGuard({ children }: { children: ReactNode }) {
@@ -15,7 +16,7 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loading) return
 
-    if (!IS_CONFIGURED) return
+    if (!IS_CONFIGURED || !IS_AUTH_CONFIGURED) return
 
     if (!user && !PUBLIC_PATHS.includes(pathname)) {
       router.push('/login')

@@ -21,7 +21,7 @@ async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
   })
 
   if (response.status === 401) {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
       window.location.href = '/login'
     }
     throw new Error('Authentication required')
