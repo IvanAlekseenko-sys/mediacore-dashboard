@@ -1,6 +1,7 @@
 # MediaCore Dashboard
 
 > Mission Control Center for the MediaCore media operating system.
+> Part of the MediaCore platform workspace (`C:\Projects\MediaCorePlatform`).
 
 ---
 
@@ -51,30 +52,32 @@ Vercel (Dashboard)  ──HTTPS──▶  Railway (API)  ──▶  Supabase
 ## Project Structure
 
 ```
-MediaCoreDashboard/
-├── src/
-│   ├── app/              # Pages (App Router)
-│   │   ├── layout.tsx    # Root layout + sidebar
-│   │   ├── page.tsx      # Mission Control home
-│   │   ├── queue/        # Review Queue
-│   │   ├── projects/     # Projects list + detail
-│   │   │   └── [id]/     # Per-project views
-│   │   ├── ai/           # AI Providers
-│   │   └── settings/     # Global settings
-│   ├── components/       # Reusable UI components
-│   │   ├── Sidebar.tsx
-│   │   ├── ui.tsx        # StatCard, StatusBadge, Card, Button
-│   │   └── SetupBanner.tsx
-│   └── lib/              # Utilities
-│       ├── config.ts     # API URL configuration
-│       ├── api.ts        # API client
-│       ├── fetch.ts      # Typed fetch wrapper
-│       ├── utils.ts      # Formatting helpers
-│       └── demo.ts       # Demo data for preview
-├── postcss.config.js
-├── next.config.js
-├── tailwind.config.ts
-└── tsconfig.json
+MediaCorePlatform/
+├── MediaCore/              Backend monorepo (API, Worker, packages)
+└── MediaCoreDashboard/     Frontend (this repository)
+    ├── src/
+    │   ├── app/              # Pages (App Router)
+    │   │   ├── layout.tsx    # Root layout + sidebar
+    │   │   ├── page.tsx      # Mission Control home
+    │   │   ├── queue/        # Review Queue
+    │   │   ├── projects/     # Projects list + detail
+    │   │   │   └── [id]/     # Per-project views
+    │   │   ├── ai/           # AI Providers
+    │   │   └── settings/     # Global settings
+    │   ├── components/       # Reusable UI components
+    │   │   ├── Sidebar.tsx
+    │   │   ├── ui.tsx        # StatCard, StatusBadge, Card, Button
+    │   │   └── SetupBanner.tsx
+    │   └── lib/              # Utilities
+    │       ├── config.ts     # API URL configuration
+    │       ├── api.ts        # API client
+    │       ├── fetch.ts      # Typed fetch wrapper
+    │       ├── utils.ts      # Formatting helpers
+    │       └── demo.ts       # Demo data for preview
+    ├── postcss.config.js
+    ├── next.config.js
+    ├── tailwind.config.ts
+    └── tsconfig.json
 ```
 
 ---
