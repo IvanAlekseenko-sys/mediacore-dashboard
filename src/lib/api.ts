@@ -8,6 +8,18 @@ interface APIResponse<T> {
   message?: string
 }
 
+let toastFn: ((message: string, type?: 'success' | 'error' | 'info') => void) | null = null
+
+export function setToastHandler(fn: typeof toastFn): void {
+  toastFn = fn
+}
+
+function showError(message: string): void {
+  if (toastFn) {
+    toastFn(message, 'error')
+  }
+}
+
 async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getAccessToken()
 
@@ -27,9 +39,16 @@ async function fetchAPI<T>(path: string, options?: RequestInit): Promise<T> {
     throw new Error('Authentication required')
   }
 
+  if (!response.ok) {
+    const message = `Request failed (${response.status})`
+    showError(message)
+    throw new Error(message)
+  }
+
   const json: APIResponse<T> = await response.json()
 
   if (!json.success) {
+    showError(json.error || 'API request failed')
     throw new Error(json.error || 'API request failed')
   }
 

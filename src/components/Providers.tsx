@@ -5,6 +5,7 @@ import { I18nProvider } from '@/contexts/I18nContext'
 import { PreferencesProvider } from '@/contexts/PreferencesContext'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { ToastProvider } from '@/components/Toast'
+import { ToastBridge } from '@/components/ToastBridge'
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
@@ -12,7 +13,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <I18nProvider>
         <PreferencesProvider>
           <ToastProvider>
-            {children}
+            <ToastBridge>
+              {children}
+            </ToastBridge>
           </ToastProvider>
         </PreferencesProvider>
       </I18nProvider>

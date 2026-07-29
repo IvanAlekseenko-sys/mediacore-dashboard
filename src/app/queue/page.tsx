@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { API_URL } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
 import { useI18n } from '@/contexts/I18nContext'
-import { StatusBadge, Card, EmptyState, DemoBanner } from '@/components/ui'
+import { StatusBadge, LifecycleBadge, PipelineProgress, Card, EmptyState, DemoBanner } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
 
 export default function ReviewQueue() {
@@ -79,10 +79,13 @@ export default function ReviewQueue() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-[12px] font-semibold text-indigo-600">{item.brands?.name}</span>
-                    <StatusBadge status={item.status} />
+                    <LifecycleBadge status={item.status} pipelineSteps={item.metadata?.pipeline_steps} />
                     <span className="text-[11px] text-slate-400">{formatRelative(item.created_at)}</span>
                   </div>
-                  <p className="text-[13px] text-slate-700 line-clamp-2">{item.body}</p>
+                  <p className="text-[13px] text-slate-700 line-clamp-2 mb-1">{item.body}</p>
+                  {item.metadata?.pipeline_steps && item.metadata.pipeline_steps.length > 0 && (
+                    <PipelineProgress steps={item.metadata.pipeline_steps} compact />
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 ml-4 flex-shrink-0">
                   {item.status === 'pending_review' && (
