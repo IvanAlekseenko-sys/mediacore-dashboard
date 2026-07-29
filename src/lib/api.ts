@@ -1,5 +1,5 @@
-import { API_URL } from './config.js'
-import { getAccessToken } from './auth-store.js'
+import { API_URL } from './config'
+import { getAccessToken } from './auth-store'
 
 interface APIResponse<T> {
   success: boolean
