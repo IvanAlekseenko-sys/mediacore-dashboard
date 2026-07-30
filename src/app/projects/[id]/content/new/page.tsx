@@ -44,25 +44,16 @@ export default function GenerateContent() {
   const selectedPromptData = prompts.find(p => p.id === selectedPrompt)
 
   const generate = async () => {
-    if (!selectedPrompt) {
-      setError(t('generate.pleaseSelectPrompt'))
-      return
-    }
-
     setGenerating(true)
     setError(null)
     setResult(null)
 
     try {
-      const topic = Object.values(variables).join(' ')
-
       const res = await fetch(`${API_URL}/api/content/brand/${brandId}/generate-now`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          topic: topic || undefined,
           promptId: selectedPrompt || undefined,
-          variables: Object.keys(variables).length > 0 ? variables : undefined,
         })
       })
 
@@ -95,64 +86,30 @@ export default function GenerateContent() {
           <h2 className="text-lg font-medium">{t('generate.configuration')}</h2>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t('generate.selectPrompt')}</label>
-            <select
-              value={selectedPrompt}
-              onChange={(e) => setSelectedPrompt(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg text-sm"
-            >
-              {prompts.length === 0 ? (
-                <option value="">{t('generate.noPromptsAvailable')}</option>
-              ) : (
-                prompts.map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))
-              )}
-            </select>
+            <div className="text-sm font-medium text-gray-700 mb-1">{t('generate.generationProfile')}</div>
+            <div className="px-3 py-2 bg-slate-50 rounded-lg text-sm text-slate-600">
+              Content generated using domain-optimized profiles based on your project niche.
+            </div>
           </div>
 
-          {selectedPromptData && selectedPromptData.variables?.length > 0 && (
-            <div className="space-y-3">
-              <label className="block text-sm font-medium text-gray-700">{t('generate.variables')}</label>
-              {selectedPromptData.variables.map(v => (
-                <div key={v.name}>
-                  <label className="block text-xs text-gray-500 mb-1">{v.description || v.name}</label>
-                  <input
-                    value={variables[v.name] || ''}
-                    onChange={(e) => setVariables({ ...variables, [v.name]: e.target.value })}
-                    placeholder={v.name}
-                    className="w-full px-3 py-2 border rounded-lg text-sm"
-                  />
-                </div>
-              ))}
+          {selectedPromptData && (
+            <div className="text-xs text-slate-400">
+              Using template: {selectedPromptData.name}
             </div>
           )}
 
-          {prompts.length === 0 && (
-            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-              <p className="text-sm text-yellow-700 mb-3">
-                {t('generate.noPromptsConfigured')}
-              </p>
-              <div className="flex gap-2">
-                <Link
-                  href={`/projects/${brandId}/prompts`}
-                  className="px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700"
-                >
-                  {t('generate.createPromptFirst')}
-                </Link>
-                <button
-                  onClick={() => loadPrompts()}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border rounded-lg hover:bg-slate-50"
-                >
-                  {t('common.refresh')}
-                </button>
-              </div>
+          {prompts.length > 0 && !selectedPromptData && (
+            <div className="text-xs text-slate-400">
+              Prompt template: <select value={selectedPrompt || ''} onChange={(e) => setSelectedPrompt(e.target.value)} className="text-xs border rounded px-1 py-0.5 ml-1">
+                <option value="">Auto (profile-based)</option>
+                {prompts.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
             </div>
           )}
 
           <button
             onClick={generate}
-            disabled={generating || !selectedPrompt}
+            disabled={generating}
             className="w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {generating ? t('generate.generating') : t('generate.generateContent')}
