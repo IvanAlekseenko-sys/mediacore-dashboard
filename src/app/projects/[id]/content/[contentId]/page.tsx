@@ -165,19 +165,34 @@ export default function ContentEditor() {
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={save} disabled={saving}>{saving ? t('common.saving') : t('common.save')}</Button>
-          <Button onClick={regenerate} className="bg-purple-100 text-purple-700 hover:bg-purple-200">{t('common.regenerate')}</Button>
-          <Button onClick={renderCarousel} disabled={rendering} className="bg-blue-100 text-blue-700 hover:bg-blue-200">
-            {rendering ? `⏳ ${t('common.rendering')}` : `🎨 ${t('common.render')}`}
+          <Button variant="secondary" onClick={save} disabled={saving} title="Save edits to the caption text">
+            {saving ? t('common.saving') : t('common.save')}
           </Button>
           {content.status === 'pending_review' && (
             <>
-              <Button onClick={() => setShowRevisionModal(true)} className="bg-amber-100 text-amber-700">{t('common.revision')}</Button>
-              <Button onClick={() => setShowRejectModal(true)} className="bg-red-100 text-red-700">{t('common.reject')}</Button>
-              <Button onClick={approve}>{t('common.approve')}</Button>
+              <div className="w-px bg-slate-200" />
+              <Button onClick={() => setShowRevisionModal(true)} className="bg-amber-100 text-amber-700 hover:bg-amber-200" title="Send content back to AI with revision notes">
+                Request Changes
+              </Button>
+              <Button onClick={() => setShowRejectModal(true)} className="bg-red-100 text-red-700 hover:bg-red-200" title="Reject this content">
+                {t('common.reject')}
+              </Button>
+              <Button onClick={approve} title="Approve content for publishing">
+                {t('common.approve')}
+              </Button>
             </>
           )}
-          <Button onClick={() => { if (confirm(t('confirmDialogs.deleteContent'))) { fetch(`${API_URL}/api/content/${contentId}`, { method: 'DELETE' }); router.push(`/projects/${brandId}/content`) } }} className="bg-red-100 text-red-700 hover:bg-red-200">{t('common.delete')}</Button>
+          <div className="w-px bg-slate-200" />
+          <Button onClick={regenerate} className="bg-purple-100 text-purple-700 hover:bg-purple-200" title="Re-generate this content using AI">
+            {t('common.regenerate')}
+          </Button>
+          <Button onClick={renderCarousel} disabled={rendering} className="bg-blue-100 text-blue-700 hover:bg-blue-200" title="Render carousel preview">
+            {rendering ? `⏳ ${t('common.rendering')}` : `🎨 ${t('common.render')}`}
+          </Button>
+          <div className="w-px bg-slate-200" />
+          <Button onClick={() => { if (confirm(t('confirmDialogs.deleteContent'))) { fetch(`${API_URL}/api/content/${contentId}`, { method: 'DELETE' }); router.push(`/projects/${brandId}/content`) } }} className="bg-red-100 text-red-700 hover:bg-red-200" title="Delete this content permanently">
+            {t('common.delete')}
+          </Button>
         </div>
       </div>
 

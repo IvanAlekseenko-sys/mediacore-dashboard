@@ -97,6 +97,7 @@ export default function ProjectWizard() {
       systemPrompt: '',
     },
     autoApprove: false,
+    language: 'en',
   })
 
   useEffect(() => {
@@ -147,6 +148,7 @@ export default function ProjectWizard() {
           style: '',
           contentTypes: ['image_post'],
           autoApprove: config.autoApprove,
+          language: config.language || 'en',
           ai: {
             provider: config.ai.provider,
             model: config.ai.model,
@@ -325,6 +327,25 @@ export default function ProjectWizard() {
                   ))}
                 </select>
               </div>
+            </div>
+
+            {/* Language Selection */}
+            <div>
+              <label className="block text-[12px] font-medium text-slate-600 mb-1.5">Content Language</label>
+              <select
+                value={config.language || 'en'}
+                onChange={(e) => setConfig({ ...config, language: e.target.value })}
+                className="w-full px-3 py-2 border rounded-lg text-[13px] outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="en">English</option>
+                <option value="ru">Русский (Russian)</option>
+                <option value="de">Deutsch (German)</option>
+                <option value="fr">Français (French)</option>
+                <option value="es">Español (Spanish)</option>
+                <option value="it">Italiano (Italian)</option>
+                <option value="pt">Português (Portuguese)</option>
+              </select>
+              <p className="text-[11px] text-slate-400 mt-1">Content, titles, and captions will be generated in this language.</p>
             </div>
 
             {/* System Prompt — Inherited */}
