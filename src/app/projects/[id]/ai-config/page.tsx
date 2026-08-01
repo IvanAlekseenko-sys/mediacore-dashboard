@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { t } from '@/lib/i18n'
 
@@ -83,7 +84,7 @@ export default function AIConfigPage() {
     if (!config) return
     setSaving(true)
     try {
-      await fetch(`${API_URL}/api/ai/config/brand/${brandId}`, {
+      await apiRequest(`/api/ai/config/brand/${brandId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config)

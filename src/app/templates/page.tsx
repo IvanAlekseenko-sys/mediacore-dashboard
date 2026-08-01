@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 
 interface Template {
@@ -66,7 +67,7 @@ export default function TemplateCenter() {
 
   const createTemplate = async () => {
     try {
-      await fetch(`${API_URL}/api/templates/v2`, {
+      await apiRequest(`/api/templates/v2`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -79,7 +80,7 @@ export default function TemplateCenter() {
   const updateTemplate = async () => {
     if (!selectedTemplate) return
     try {
-      await fetch(`${API_URL}/api/templates/v2/${selectedTemplate.id}`, {
+      await apiRequest(`/api/templates/v2/${selectedTemplate.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData)
@@ -92,28 +93,28 @@ export default function TemplateCenter() {
   const deleteTemplate = async (id: string) => {
     if (!confirm('Are you sure you want to delete this template?')) return
     try {
-      await fetch(`${API_URL}/api/templates/v2/${id}`, { method: 'DELETE' })
+      await apiRequest(`/api/templates/v2/${id}`, { method: 'DELETE' })
       loadTemplates()
     } catch (e) { console.error(e) }
   }
 
   const archiveTemplate = async (id: string) => {
     try {
-      await fetch(`${API_URL}/api/templates/v2/${id}/archive`, { method: 'POST' })
+      await apiRequest(`/api/templates/v2/${id}/archive`, { method: 'POST' })
       loadTemplates()
     } catch (e) { console.error(e) }
   }
 
   const restoreTemplate = async (id: string) => {
     try {
-      await fetch(`${API_URL}/api/templates/v2/${id}/restore`, { method: 'POST' })
+      await apiRequest(`/api/templates/v2/${id}/restore`, { method: 'POST' })
       loadTemplates()
     } catch (e) { console.error(e) }
   }
 
   const duplicateTemplate = async (id: string) => {
     try {
-      await fetch(`${API_URL}/api/templates/v2/${id}/duplicate`, { method: 'POST' })
+      await apiRequest(`/api/templates/v2/${id}/duplicate`, { method: 'POST' })
       loadTemplates()
     } catch (e) { console.error(e) }
   }

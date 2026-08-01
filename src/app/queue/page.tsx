@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { useI18n } from '@/contexts/I18nContext'
 import { StatusBadge, LifecycleBadge, PipelineProgress, Card, EmptyState, DemoBanner } from '@/components/ui'
@@ -33,12 +34,12 @@ export default function ReviewQueue() {
   useEffect(() => { fetchContent() }, [filter])
 
   const handleApprove = async (id: string) => {
-    await fetch(`${API_URL}/api/content/${id}/approve`, { method: 'POST' })
+    await apiRequest(`/api/content/${id}/approve`, { method: 'POST' })
     fetchContent()
   }
 
   const handleReject = async (id: string) => {
-    await fetch(`${API_URL}/api/content/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'failed' }) })
+    await apiRequest(`/api/content/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'failed' }) })
     fetchContent()
   }
 
@@ -46,13 +47,13 @@ export default function ReviewQueue() {
 
   const handleSaveEdit = async () => {
     if (!selectedItem) return
-    await fetch(`${API_URL}/api/content/${selectedItem.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: editingBody }) })
+    await apiRequest(`/api/content/${selectedItem.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: editingBody }) })
     setSelectedItem(null)
     fetchContent()
   }
 
   const handleRegenerate = async (brandId: string) => {
-    await fetch(`${API_URL}/api/content/brand/${brandId}/generate-now`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
+    await apiRequest(`/api/content/brand/${brandId}/generate-now`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
     fetchContent()
   }
 

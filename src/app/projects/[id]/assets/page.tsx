@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { t } from '@/lib/i18n'
 
@@ -65,7 +66,7 @@ export default function AssetCenter() {
           formData.append('tags', JSON.stringify(uploadTags.split(',').map(t => t.trim())))
         }
 
-        await fetch(`${API_URL}/api/assets/brand/${brandId}/upload`, {
+        await apiRequest(`/api/assets/brand/${brandId}/upload`, {
           method: 'POST',
           body: formData,
         })
@@ -79,7 +80,7 @@ export default function AssetCenter() {
   const deleteAsset = async (id: string) => {
     if (!confirm(t('assets.deleteConfirm'))) return
     try {
-      await fetch(`${API_URL}/api/assets/${id}`, { method: 'DELETE' })
+      await apiRequest(`/api/assets/${id}`, { method: 'DELETE' })
       loadData()
     } catch (e) { console.error(e) }
   }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 
 interface Command { id: string; label: string; icon: string; action: () => void; category: string }
@@ -21,7 +21,7 @@ export function CommandPalette() {
   }, [])
 
   useEffect(() => {
-    if (open) { fetch(`${API_URL}/api/brands`).then((r) => r.json() as Promise<{ data?: any[] }>).then((d) => setBrands(d.data || [])).catch(() => {}) }
+    if (open) { apiRequest<any[]>(`/api/brands`).then((d) => setBrands(d || [])).catch(() => {}) }
   }, [open])
 
   const commands: Command[] = [

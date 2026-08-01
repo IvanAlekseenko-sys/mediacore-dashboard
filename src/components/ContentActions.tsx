@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 
 interface ContentActionsProps {
   contentId: string
@@ -18,13 +18,13 @@ export function ContentActions({ contentId, brandId, status, onAction }: Content
   const router = useRouter()
 
   const approve = async () => {
-    await fetch(`${API_URL}/api/content/${contentId}/approve`, { method: 'POST' })
+    await apiRequest(`/api/content/${contentId}/approve`, { method: 'POST' })
     setOpen(false)
     onAction?.()
   }
 
   const reject = async () => {
-    await fetch(`${API_URL}/api/content/${contentId}/reject`, {
+    await apiRequest(`/api/content/${contentId}/reject`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason: 'Rejected from action menu' })
@@ -34,7 +34,7 @@ export function ContentActions({ contentId, brandId, status, onAction }: Content
   }
 
   const deleteContent = async () => {
-    await fetch(`${API_URL}/api/content/${contentId}`, { method: 'DELETE' })
+    await apiRequest(`/api/content/${contentId}`, { method: 'DELETE' })
     setConfirmDelete(false)
     setOpen(false)
     onAction?.()

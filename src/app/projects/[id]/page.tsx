@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL, IS_CONFIGURED } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { demoBrands, demoContent, demoSchedules } from '@/lib/demo'
 import { StatCard, StatusBadge, Card, CardHeader, DemoBanner } from '@/components/ui'
@@ -48,8 +49,8 @@ export default function ProjectDashboard() {
     f()
   }, [brandId])
 
-  const approveContent = async (id: string) => { await fetch(`${API_URL}/api/content/${id}/approve`, { method: 'POST' }); setContent(content.map(c => c.id === id ? { ...c, status: 'approved' } : c)) }
-  const deleteContent = async (id: string) => { if (!confirm('Delete this content permanently?')) return; await fetch(`${API_URL}/api/content/${id}`, { method: 'DELETE' }); setContent(content.filter(c => c.id !== id)) }
+  const approveContent = async (id: string) => { await apiRequest(`/api/content/${id}/approve`, { method: 'POST' }); setContent(content.map(c => c.id === id ? { ...c, status: 'approved' } : c)) }
+  const deleteContent = async (id: string) => { if (!confirm('Delete this content permanently?')) return; await apiRequest(`/api/content/${id}`, { method: 'DELETE' }); setContent(content.filter(c => c.id !== id)) }
 
   if (loading) return <div className="flex items-center justify-center h-64 text-slate-400 text-[13px]">Loading...</div>
 

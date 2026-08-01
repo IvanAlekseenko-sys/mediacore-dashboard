@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { useI18n } from '@/contexts/I18nContext'
 import { useToast } from '@/components/Toast'
@@ -21,7 +22,7 @@ export default function ProjectsList() {
 
   const handleArchive = async (id: string, name: string) => {
     if (!confirm(`Archive "${name}"?`)) return
-    await fetch(`${API_URL}/api/projects/${id}/archive`, { method: 'POST' })
+    await apiRequest(`/api/projects/${id}/archive`, { method: 'POST' })
     setProjects(projects.filter((p) => p.id !== id))
     setActionMenu(null)
     toast(`"${name}" archived`)
@@ -35,7 +36,7 @@ export default function ProjectsList() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`DELETE "${name}"? This cannot be undone.`)) return
-    await fetch(`${API_URL}/api/projects/${id}`, { method: 'DELETE' })
+    await apiRequest(`/api/projects/${id}`, { method: 'DELETE' })
     setProjects(projects.filter((p) => p.id !== id))
     setActionMenu(null)
     toast(`"${name}" deleted`, 'error')

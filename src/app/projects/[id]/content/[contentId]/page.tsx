@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { StatusBadge, Button } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
@@ -122,11 +123,11 @@ export default function ContentEditor() {
     return () => window.removeEventListener('keydown', h)
   }, [content])
 
-  const save = async () => { setSaving(true); try { await fetch(`${API_URL}/api/content/${contentId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body }) }) } finally { setSaving(false) } }
-  const approve = async () => { await fetch(`${API_URL}/api/content/${contentId}/approve`, { method: 'POST' }); router.push(`/projects/${brandId}/content?status=approved`) }
-  const reject = async () => { await fetch(`${API_URL}/api/content/${contentId}/reject`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: rejectionReason }) }); setShowRejectModal(false); router.push(`/projects/${brandId}/content?status=rejected`) }
-  const requestRevision = async () => { await fetch(`${API_URL}/api/content/${contentId}/revision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: revisionNotes }) }); setShowRevisionModal(false) }
-  const regenerate = async () => { await fetch(`${API_URL}/api/content/${contentId}/regenerate`, { method: 'POST' }); router.refresh() }
+  const save = async () => { setSaving(true); try { await apiRequest(`/api/content/${contentId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body }) }) } finally { setSaving(false) } }
+  const approve = async () => { await apiRequest(`/api/content/${contentId}/approve`, { method: 'POST' }); router.push(`/projects/${brandId}/content?status=approved`) }
+  const reject = async () => { await apiRequest(`/api/content/${contentId}/reject`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: rejectionReason }) }); setShowRejectModal(false); router.push(`/projects/${brandId}/content?status=rejected`) }
+  const requestRevision = async () => { await apiRequest(`/api/content/${contentId}/revision`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: revisionNotes }) }); setShowRevisionModal(false) }
+  const regenerate = async () => { await apiRequest(`/api/content/${contentId}/regenerate`, { method: 'POST' }); router.refresh() }
 
   const copy = (text: string, label: string) => { navigator.clipboard.writeText(text); setCopied(label); setTimeout(() => setCopied(null), 2000) }
   const copyCaption = (noHashtags = false) => { let t = body; if (noHashtags) { const i = body.lastIndexOf('#'); if (i > 0) t = body.substring(0, i).trim() } copy(t, 'Caption') }
@@ -190,7 +191,7 @@ export default function ContentEditor() {
             {rendering ? `⏳ ${t('common.rendering')}` : `🎨 ${t('common.render')}`}
           </Button>
           <div className="w-px bg-slate-200" />
-          <Button onClick={() => { if (confirm(t('confirmDialogs.deleteContent'))) { fetch(`${API_URL}/api/content/${contentId}`, { method: 'DELETE' }); router.push(`/projects/${brandId}/content`) } }} className="bg-red-100 text-red-700 hover:bg-red-200" title="Delete this content permanently">
+          <Button onClick={() => { if (confirm(t('confirmDialogs.deleteContent'))) { apiRequest(`/api/content/${contentId}`, { method: 'DELETE' }); router.push(`/projects/${brandId}/content`) } }} className="bg-red-100 text-red-700 hover:bg-red-200" title="Delete this content permanently">
             {t('common.delete')}
           </Button>
         </div>

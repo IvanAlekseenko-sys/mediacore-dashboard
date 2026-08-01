@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { t } from '@/lib/i18n'
 
@@ -49,21 +50,14 @@ export default function GenerateContent() {
     setResult(null)
 
     try {
-      const res = await fetch(`${API_URL}/api/content/brand/${brandId}/generate-now`, {
+      const data = await apiRequest<any>(`/api/content/brand/${brandId}/generate-now`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           promptId: selectedPrompt || undefined,
         })
       })
-
-      const data = await res.json()
-
-      if (data.success) {
-        setResult(data.data)
-      } else {
-        setError(data.error || t('generate.generationFailed'))
-      }
+      setResult(data)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('generate.networkError'))
     } finally {

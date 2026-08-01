@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 
 interface SearchResult {
   type: string
@@ -56,9 +56,8 @@ export function GlobalSearch() {
     const timer = setTimeout(async () => {
       setLoading(true)
       try {
-        const res = await fetch(`${API_URL}/api/search?q=${encodeURIComponent(query)}`)
-        const data = await res.json()
-        setResults(data.data || [])
+        const data = await apiRequest<any>(`/api/search?q=${encodeURIComponent(query)}`)
+        setResults(data || [])
         setSelectedIndex(0)
       } catch (e) { console.error(e) } finally { setLoading(false) }
     }, 300)

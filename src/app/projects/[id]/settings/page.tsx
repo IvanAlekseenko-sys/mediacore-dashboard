@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { useToast } from '@/components/Toast'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -27,20 +28,20 @@ export default function ProjectSettings() {
   const save = async () => {
     setSaving(true)
     try {
-      await fetch(`${API_URL}/api/projects/${brandId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(brand) })
+      await apiRequest(`/api/projects/${brandId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(brand) })
       toast(t('common.actionSuccess'))
     } catch (e) { toast(t('common.actionFailed'), 'error') }
     finally { setSaving(false) }
   }
 
   const archive = async () => {
-    await fetch(`${API_URL}/api/projects/${brandId}/archive`, { method: 'POST' })
+    await apiRequest(`/api/projects/${brandId}/archive`, { method: 'POST' })
     toast(t('common.actionSuccess'))
     router.push('/projects')
   }
 
   const deleteProject = async () => {
-    await fetch(`${API_URL}/api/projects/${brandId}`, { method: 'DELETE' })
+    await apiRequest(`/api/projects/${brandId}`, { method: 'DELETE' })
     toast(t('common.actionSuccess'))
     router.push('/projects')
   }

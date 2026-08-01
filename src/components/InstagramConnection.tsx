@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { API_URL } from '@/lib/config'
+import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
 import { useToast } from '@/components/Toast'
 
@@ -73,7 +74,7 @@ export function InstagramConnection({ brandId }: InstagramConnectionProps) {
   const handleRefresh = async () => {
     setRefreshing(true)
     try {
-      await fetch(`${API_URL}/api/instagram/auth/refresh/${brandId}`, { method: 'POST' })
+      await apiRequest(`/api/instagram/auth/refresh/${brandId}`, { method: 'POST' })
       toast('Token refreshed successfully')
       await fetchHealth()
     } catch (error) {
@@ -86,7 +87,7 @@ export function InstagramConnection({ brandId }: InstagramConnectionProps) {
   const handleDisconnect = async () => {
     setDisconnecting(true)
     try {
-      await fetch(`${API_URL}/api/instagram/auth/disconnect/${brandId}`, { method: 'POST' })
+      await apiRequest(`/api/instagram/auth/disconnect/${brandId}`, { method: 'POST' })
       toast('Instagram disconnected')
       await fetchHealth()
     } catch (error) {
