@@ -1,7 +1,7 @@
 import { API_URL } from './config'
 import { getAccessToken } from './auth-store'
 
-interface APIResponse<T> {
+export interface APIResponse<T> {
   success: boolean
   data?: T
   error?: string
@@ -27,17 +27,14 @@ function redirectToLogin(): void {
 }
 
 /**
- * The single authenticated API client.
- * Every request to the MediaCore API must pass through this function.
+ * Single authenticated HTTP transport.
+ * Attaches auth, handles 401 redirect, error toasts, and envelope parsing.
+ * Returns the FULL { success, data } envelope.
  *
- * Responsibilities:
- * - Attaches Authorization: Bearer <token> from the session
- * - Redirects to /login on 401 (expired/invalid token)
- * - Surfaces non-401 errors via toast
- * - Parses the { success, data } envelope
- * - Logs API traffic
+ * apiRequest() and fetchJson() both route through this function —
+ * there is exactly one HTTP abstraction in the application.
  */
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function requestEnvelope<T>(path: string, options: RequestInit = {}): Promise<APIResponse<T>> {
   const token = getAccessToken()
   const url = path.startsWith('http') ? path : `${API_URL}${path}`
 
@@ -73,5 +70,14 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     throw new Error(message)
   }
 
+  return json
+}
+
+/**
+ * The single authenticated API client — returns the unwrapped data payload.
+ * Every typed api.* wrapper uses this.
+ */
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const json = await requestEnvelope<T>(path, options)
   return json.data as T
 }

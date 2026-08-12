@@ -1,13 +1,16 @@
-import { apiRequest } from './api-client'
+import { requestEnvelope } from './api-client'
 
 /**
- * Compatibility wrapper for the unified API client.
+ * Legacy-compatible wrapper for the unified API client.
  *
- * All MediaCore HTTP requests route through apiRequest (see api-client.ts),
+ * Routes through the single authenticated HTTP transport (requestEnvelope),
  * which handles authorization, token refresh, errors, and parsing.
- * This keeps existing page call sites (fetchJson) on the single client
- * without maintaining a second HTTP abstraction.
+ *
+ * Returns the raw { success, data } response body exactly as the legacy
+ * fetchJson did — existing call sites read `result.data` and pass the full
+ * response shape as the generic (e.g. fetchJson<{ data?: T[] }>).
  */
 export async function fetchJson<T = any>(url: string, options?: RequestInit): Promise<T> {
-  return apiRequest<T>(url, options)
+  const envelope = await requestEnvelope<unknown>(url, options)
+  return envelope as T
 }
