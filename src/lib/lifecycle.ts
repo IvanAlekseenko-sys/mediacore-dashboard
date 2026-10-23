@@ -8,15 +8,78 @@ export interface LifecycleStage {
 }
 
 const STAGES: LifecycleStage[] = [
-  { key: 'draft', label: 'Draft', color: 'text-slate-600', bgColor: 'bg-slate-100', icon: '○', order: 0 },
-  { key: 'generated', label: 'Generated', color: 'text-blue-700', bgColor: 'bg-blue-50', icon: '→', order: 1 },
-  { key: 'qa_passed', label: 'QA Passed', color: 'text-emerald-700', bgColor: 'bg-emerald-50', icon: '✓', order: 2 },
-  { key: 'qa_failed', label: 'QA Failed', color: 'text-rose-700', bgColor: 'bg-rose-50', icon: '✗', order: 2 },
-  { key: 'rendered', label: 'Rendered', color: 'text-purple-700', bgColor: 'bg-purple-50', icon: '◆', order: 3 },
-  { key: 'approved', label: 'Approved', color: 'text-indigo-700', bgColor: 'bg-indigo-50', icon: '✓', order: 4 },
-  { key: 'scheduled', label: 'Scheduled', color: 'text-cyan-700', bgColor: 'bg-cyan-50', icon: '🕐', order: 5 },
-  { key: 'published', label: 'Published', color: 'text-emerald-700', bgColor: 'bg-emerald-50', icon: '✓', order: 6 },
-  { key: 'failed', label: 'Failed', color: 'text-rose-700', bgColor: 'bg-rose-50', icon: '✗', order: 7 },
+  {
+    key: 'draft',
+    label: 'Draft',
+    color: 'text-slate-600 dark:text-slate-300',
+    bgColor: 'bg-slate-500/10 border border-slate-500/20',
+    icon: '○',
+    order: 0,
+  },
+  {
+    key: 'generated',
+    label: 'Generated',
+    color: 'text-sky-700 dark:text-sky-300',
+    bgColor: 'bg-sky-500/12 border border-sky-500/25',
+    icon: '→',
+    order: 1,
+  },
+  {
+    key: 'qa_passed',
+    label: 'QA Passed',
+    color: 'text-emerald-700 dark:text-emerald-300',
+    bgColor: 'bg-emerald-500/12 border border-emerald-500/25',
+    icon: '✓',
+    order: 2,
+  },
+  {
+    key: 'qa_failed',
+    label: 'QA Failed',
+    color: 'text-rose-700 dark:text-rose-300',
+    bgColor: 'bg-rose-500/12 border border-rose-500/25',
+    icon: '✗',
+    order: 2,
+  },
+  {
+    key: 'rendered',
+    label: 'Rendered',
+    color: 'text-violet-700 dark:text-violet-300',
+    bgColor: 'bg-violet-500/12 border border-violet-500/25',
+    icon: '◆',
+    order: 3,
+  },
+  {
+    key: 'approved',
+    label: 'Approved',
+    color: 'text-blue-700 dark:text-blue-300',
+    bgColor: 'bg-blue-500/12 border border-blue-500/25',
+    icon: '✓',
+    order: 4,
+  },
+  {
+    key: 'scheduled',
+    label: 'Scheduled',
+    color: 'text-cyan-700 dark:text-cyan-300',
+    bgColor: 'bg-cyan-500/12 border border-cyan-500/25',
+    icon: '◷',
+    order: 5,
+  },
+  {
+    key: 'published',
+    label: 'Published',
+    color: 'text-emerald-700 dark:text-emerald-300',
+    bgColor: 'bg-emerald-500/12 border border-emerald-500/25',
+    icon: '✓',
+    order: 6,
+  },
+  {
+    key: 'failed',
+    label: 'Failed',
+    color: 'text-rose-700 dark:text-rose-300',
+    bgColor: 'bg-rose-500/12 border border-rose-500/25',
+    icon: '✗',
+    order: 7,
+  },
 ]
 
 const STAGE_MAP = new Map<string, LifecycleStage>(STAGES.map((s) => [s.key, s]))
@@ -64,7 +127,7 @@ export function getPipelineStages(completedSteps?: string[]): LifecycleStage[] {
 
 export function isPipelineStep(step: string, completedSteps?: string[]): boolean {
   if (!completedSteps) return false
-  return completedSteps.includes(step) || STATUS_ALIASES[step] !== undefined && completedSteps.includes(STATUS_ALIASES[step])
+  return completedSteps.includes(step) || (STATUS_ALIASES[step] !== undefined && completedSteps.includes(STATUS_ALIASES[step]))
 }
 
 export const ALL_STAGES = STAGES

@@ -19,7 +19,7 @@ interface UserPreferences {
 }
 
 const defaultPreferences: UserPreferences = {
-  theme: 'system',
+  theme: 'dark',
   dateFormat: 'DD.MM.YYYY',
   timeFormat: '24hour',
   density: 'comfortable',
@@ -31,6 +31,7 @@ const defaultPreferences: UserPreferences = {
 
 interface PreferencesContextType {
   preferences: UserPreferences
+  hydrated: boolean
   updatePreference: <K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) => void
   formatDate: (date: Date | string) => string
   formatTime: (date: Date | string) => string
@@ -39,17 +40,47 @@ interface PreferencesContextType {
 const PreferencesContext = createContext<PreferencesContextType | null>(null)
 
 const STORAGE_KEY = 'mediacore-preferences'
+const LEGACY_THEME_KEY = 'mediacore-theme'
+
+export function applyThemePreference(theme: Theme) {
+  if (typeof window === 'undefined') return
+  const root = document.documentElement
+  const resolved =
+    theme === 'system'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : theme
+
+  root.classList.remove('light', 'dark')
+  root.classList.add(resolved)
+  root.style.colorScheme = resolved
+}
 
 function loadPreferences(): UserPreferences {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved) return { ...defaultPreferences, ...JSON.parse(saved) }
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      const validTheme: Theme =
+        parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
+          ? parsed.theme
+          : defaultPreferences.theme
+      return { ...defaultPreferences, ...parsed, theme: validTheme }
+    }
+    const legacyTheme = localStorage.getItem(LEGACY_THEME_KEY)
+    if (legacyTheme === 'light' || legacyTheme === 'dark' || legacyTheme === 'system') {
+      return { ...defaultPreferences, theme: legacyTheme }
+    }
   } catch {}
   return defaultPreferences
 }
 
 function savePreferences(prefs: UserPreferences) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs))
+    localStorage.setItem(LEGACY_THEME_KEY, prefs.theme)
+  } catch {}
 }
 
 function formatDateByPattern(date: Date, pattern: DateFormat): string {
@@ -75,15 +106,32 @@ function formatTimeByPattern(date: Date, pattern: TimeFormat): string {
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [preferences, setPreferences] = useState<UserPreferences>(defaultPreferences)
+  const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
-    setPreferences(loadPreferences())
+    const loaded = loadPreferences()
+    setPreferences(loaded)
+    applyThemePreference(loaded.theme)
+    setHydrated(true)
   }, [])
 
+  useEffect(() => {
+    if (preferences.theme !== 'system') return
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const listener = () => applyThemePreference('system')
+    media.addEventListener('change', listener)
+    return () => media.removeEventListener('change', listener)
+  }, [preferences.theme])
+
   const updatePreference = <K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) => {
-    const updated = { ...preferences, [key]: value }
-    setPreferences(updated)
-    savePreferences(updated)
+    setPreferences((prev) => {
+      const updated = { ...prev, [key]: value }
+      savePreferences(updated)
+      if (key === 'theme') {
+        applyThemePreference(value as Theme)
+      }
+      return updated
+    })
   }
 
   const formatDate = (date: Date | string) => {
@@ -97,7 +145,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <PreferencesContext.Provider value={{ preferences, updatePreference, formatDate, formatTime }}>
+    <PreferencesContext.Provider value={{ preferences, hydrated, updatePreference, formatDate, formatTime }}>
       {children}
     </PreferencesContext.Provider>
   )

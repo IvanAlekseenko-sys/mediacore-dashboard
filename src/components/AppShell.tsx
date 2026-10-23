@@ -1,60 +1,120 @@
 'use client'
 
-import { type ReactNode, useState, useEffect, useCallback } from 'react'
+import { type ReactNode, useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Sidebar } from '@/components/Sidebar'
+import { Sidebar, MAIN_NAV_ITEMS, SYSTEM_NAV_ITEMS, resolveNavLabel } from '@/components/Sidebar'
 import { GlobalSearch } from '@/components/GlobalSearch'
 import { NotificationBadge } from '@/components/NotificationBadge'
 import { LanguageSelector } from '@/components/LanguageSelector'
 import { useI18n } from '@/contexts/I18nContext'
 import { useAuth } from '@/contexts/AuthContext'
-import { IS_CONFIGURED } from '@/lib/config'
+import { usePreferences, type Theme } from '@/contexts/PreferencesContext'
 
-const MOBILE_NAV = [
-  { href: '/', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
-  { href: '/queue', label: 'Review', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2' },
-  { href: '/projects', label: 'Projects', icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2' },
-  { href: '/ai', label: 'AI', icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
-  { href: '/settings', label: 'Settings', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z' },
-]
+function ThemeModeControl() {
+  const { preferences, hydrated, updatePreference } = usePreferences()
+  const { locale } = useI18n()
+
+  const modes: { id: Theme; label: string; title: string }[] = [
+    {
+      id: 'dark',
+      label: 'Dark',
+      title: locale === 'ru' ? 'Тёмная тема' : 'Dark theme',
+    },
+    {
+      id: 'light',
+      label: 'Light',
+      title: locale === 'ru' ? 'Светлая тема' : 'Light theme',
+    },
+    {
+      id: 'system',
+      label: 'Auto',
+      title: locale === 'ru' ? 'Системная тема' : 'System theme',
+    },
+  ]
+
+  return (
+    <div
+      role="group"
+      aria-label={locale === 'ru' ? 'Переключатель темы' : 'Theme selector'}
+      className="hidden sm:inline-flex items-center p-0.5 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]"
+    >
+      {modes.map((m) => {
+        const active = hydrated && preferences.theme === m.id
+        return (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => updatePreference('theme', m.id)}
+            title={m.title}
+            aria-pressed={hydrated ? active : undefined}
+            className={`px-2 py-1 rounded-md text-[12px] font-medium transition-all ${
+              active
+                ? 'bg-[var(--accent-cyan-soft)] text-[var(--accent-cyan)] border border-[var(--accent-cyan-border)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+            }`}
+          >
+            {m.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 function UserSection() {
   const { user, signOut } = useAuth()
+  const { locale } = useI18n()
   const displayName = user?.email?.split('@')[0] || 'Admin'
   const initial = displayName.charAt(0).toUpperCase()
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 text-[11px] font-medium">
+    <div className="flex items-center gap-2.5">
+      <div className="w-7 h-7 rounded-full bg-[var(--accent-cyan-soft)] border border-[var(--accent-cyan-border)] flex items-center justify-center text-[var(--accent-cyan)] text-[12px] font-semibold">
         {initial}
       </div>
-      <span className="text-[13px] text-slate-600">{displayName}</span>
+      <span className="text-[13px] font-medium text-[var(--text-primary)] max-w-[120px] truncate">
+        {displayName}
+      </span>
+      {user && signOut && (
+        <button
+          type="button"
+          onClick={() => signOut()}
+          className="px-2 py-1 rounded-md text-[12px] text-[var(--text-secondary)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+          title={locale === 'ru' ? 'Выйти' : 'Sign out'}
+        >
+          {locale === 'ru' ? 'Выйти' : 'Sign out'}
+        </button>
+      )}
     </div>
   )
 }
 
 function MobileUserSection() {
   const { user, signOut } = useAuth()
+  const { locale } = useI18n()
   const displayName = user?.email?.split('@')[0] || 'Admin'
   const initial = displayName.charAt(0).toUpperCase()
   const email = user?.email || 'admin@mediacore'
 
   return (
-    <div className="px-4 py-4 border-t border-slate-800">
+    <div className="px-4 py-4 border-t border-slate-800/80 bg-slate-950/40">
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-300 text-xs">{initial}</div>
-        <div className="flex-1">
-          <div className="text-[13px] text-slate-200 font-medium">{displayName}</div>
-          <div className="text-[11px] text-slate-500">{email}</div>
+        <div className="w-8 h-8 rounded-full bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 text-xs font-semibold">
+          {initial}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] text-slate-100 font-medium truncate">{displayName}</div>
+          <div className="text-[12px] text-slate-400 truncate">{email}</div>
         </div>
         {signOut && (
           <button
+            type="button"
             onClick={() => signOut()}
-            className="text-[11px] text-slate-500 hover:text-slate-300"
-            title="Sign out"
+            className="px-2.5 py-1.5 rounded-lg text-[12px] text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+            title={locale === 'ru' ? 'Выйти' : 'Sign out'}
           >
-            Sign out
+            {locale === 'ru' ? 'Выйти' : 'Sign out'}
           </button>
         )}
       </div>
@@ -62,51 +122,102 @@ function MobileUserSection() {
   )
 }
 
+function getHeaderTitle(
+  pathname: string,
+  t: (key: string) => string,
+  locale: 'en' | 'ru'
+): string {
+  if (pathname === '/') return t('overview.title')
+  if (pathname.startsWith('/queue')) return t('queue.title')
+  if (pathname.startsWith('/projects')) return t('projects.title')
+  if (pathname.startsWith('/templates')) return locale === 'ru' ? 'Шаблоны' : 'Templates'
+  if (pathname.startsWith('/activity')) return locale === 'ru' ? 'Активность' : 'Activity'
+  if (pathname.startsWith('/ai')) return t('nav.aiProviders')
+  if (pathname.startsWith('/settings')) return t('settings.title')
+  return t('overview.title')
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const drawerTriggerRef = useRef<HTMLButtonElement>(null)
+  const drawerCloseRef = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
 
-  // Close drawer on route change
-  useEffect(() => { setDrawerOpen(false) }, [pathname])
+  useEffect(() => {
+    setDrawerOpen(false)
+  }, [pathname])
 
-  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false)
+    drawerTriggerRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    if (!drawerOpen) return
+    drawerCloseRef.current?.focus()
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setDrawerOpen(false)
+        drawerTriggerRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [drawerOpen])
+
+  // Render clean full-screen canvas on public /login route
+  if (pathname === '/login') {
+    return (
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        {children}
+      </div>
+    )
+  }
+
+  const allMobileNav = [...MAIN_NAV_ITEMS, ...SYSTEM_NAV_ITEMS]
+  const currentTitle = getHeaderTitle(pathname, t, locale)
 
   return (
-    <>
-      <GlobalSearch />
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Desktop sidebar */}
       <Sidebar />
 
-      {/* Mobile drawer — pure HTML/CSS, no React state issues on iOS */}
+      {/* Mobile drawer */}
       {drawerOpen && (
         <div className="md:hidden fixed inset-0 z-50" style={{ touchAction: 'none' }}>
-          {/* Overlay — using button for reliable iOS touch */}
           <button
-            className="absolute inset-0 w-full h-full bg-black/50 border-0 p-0 cursor-pointer"
+            type="button"
+            className="absolute inset-0 w-full h-full bg-black/65 backdrop-blur-xs border-0 p-0 cursor-pointer"
             onClick={closeDrawer}
             aria-label="Close menu"
             style={{ touchAction: 'none', WebkitTapHighlightColor: 'transparent' }}
           />
-          {/* Drawer panel */}
           <div
-            className="absolute left-0 top-0 bottom-0 w-72 max-w-[85vw] bg-slate-900 text-slate-300 flex flex-col shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            className="absolute left-0 top-0 bottom-0 w-72 max-w-[85vw] bg-[var(--bg-sidebar)] text-slate-200 border-r border-slate-800 flex flex-col shadow-2xl"
             style={{ animation: 'slideIn 0.2s ease-out' }}
           >
             {/* Header with close button */}
-            <div className="h-16 flex items-center justify-between px-5 border-b border-slate-800">
+            <div className="h-16 flex items-center justify-between px-5 border-b border-slate-800/80">
               <Link href="/" onClick={closeDrawer} className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">M</span>
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center">
+                  <span className="text-slate-950 font-extrabold text-sm">M</span>
                 </div>
                 <span className="text-white font-semibold text-[15px]">MediaCore</span>
               </Link>
               <button
+                ref={drawerCloseRef}
+                type="button"
                 onClick={closeDrawer}
                 className="w-11 h-11 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg"
                 aria-label="Close menu"
               >
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -114,21 +225,34 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {/* Nav items */}
             <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-              {MOBILE_NAV.map((item) => {
-                const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
+              {allMobileNav.map((item) => {
+                const active =
+                  item.href === '/'
+                    ? pathname === '/'
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`)
+                const label = resolveNavLabel(item, t, locale)
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={closeDrawer}
+                    aria-current={active ? 'page' : undefined}
                     className={`flex items-center gap-3 px-4 py-3 rounded-lg text-[14px] font-medium transition-colors ${
-                      active ? 'bg-indigo-500/10 text-indigo-400' : 'text-slate-300 hover:bg-slate-800'
+                      active
+                        ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-400/25'
+                        : 'text-slate-300 hover:bg-slate-800/80'
                     }`}
                   >
-                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                    <svg
+                      className="w-5 h-5"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={1.6}
+                    >
                       <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
                     </svg>
-                    {item.label}
+                    <span>{label}</span>
                   </Link>
                 )
               })}
@@ -139,41 +263,62 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      {/* Main content */}
-      <div className="md:ml-60 min-h-screen">
-        {/* Mobile header */}
-        <header className="md:hidden h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 sticky top-0 z-30">
-          <button
-            onClick={() => setDrawerOpen(true)}
-            className="w-11 h-11 flex items-center justify-center -ml-2 text-slate-600 hover:bg-slate-100 rounded-lg"
-            aria-label="Open menu"
-          >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-indigo-500 flex items-center justify-center">
-              <span className="text-white font-bold text-xs">M</span>
-            </div>
-            <span className="text-[14px] font-semibold text-slate-800">MediaCore</span>
-          </Link>
-          <LanguageSelector />
-        </header>
+      {/* Main Content Area */}
+      <div className="md:ml-60 min-h-screen flex flex-col">
+        {/* Sticky Top Header (Unified Mobile + Desktop) */}
+        <header className="h-16 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)] flex items-center justify-between px-4 md:px-6 sticky top-0 z-30 gap-3">
+          {/* Left: Mobile Drawer Trigger + Brand / Desktop Section Title */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              ref={drawerTriggerRef}
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="md:hidden w-11 h-11 flex items-center justify-center -ml-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)] rounded-lg"
+              aria-label="Open menu"
+              aria-expanded={drawerOpen}
+            >
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
 
-        {/* Desktop header */}
-        <header className="hidden md:flex h-14 bg-white border-b border-slate-200 items-center justify-between px-6 sticky top-0 z-30">
-          <h1 className="text-[15px] font-semibold text-slate-800">{t('overview.title')}</h1>
-          <div className="flex items-center gap-2">
+            <Link href="/" className="md:hidden flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center">
+                <span className="text-slate-950 font-extrabold text-xs">M</span>
+              </div>
+              <span className="text-[14px] font-semibold text-[var(--text-primary)]">
+                MediaCore
+              </span>
+            </Link>
+
+            <div className="hidden md:flex items-center gap-2.5 min-w-0">
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-4 rounded-full bg-gradient-to-b from-cyan-400 to-blue-500"
+              />
+              <h1 className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)] truncate">
+                {currentTitle}
+              </h1>
+            </div>
+          </div>
+
+          {/* Right: Global Search, Theme Mode, Notifications, Language, User */}
+          <div className="flex items-center gap-2 md:gap-2.5">
+            <GlobalSearch />
+            <ThemeModeControl />
             <NotificationBadge />
             <LanguageSelector />
-            <div className="h-5 w-px bg-slate-200" />
-            <UserSection />
+            <div className="hidden md:block h-5 w-px bg-[var(--border-subtle)]" />
+            <div className="hidden md:block">
+              <UserSection />
+            </div>
           </div>
         </header>
 
-        <main className="p-4 md:p-6 pb-20 md:pb-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+          {children}
+        </main>
       </div>
-    </>
+    </div>
   )
 }

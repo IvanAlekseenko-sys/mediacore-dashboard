@@ -11,25 +11,40 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
-                  var theme = localStorage.getItem('mediacore-theme') || 'light';
-                  if (theme === 'system') {
-                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                  var rawPrefs = localStorage.getItem('mediacore-preferences');
+                  var prefTheme = null;
+                  if (rawPrefs) {
+                    try { prefTheme = JSON.parse(rawPrefs).theme; } catch (e) {}
                   }
-                  document.documentElement.classList.add(theme);
+                  var validPref = (prefTheme === 'light' || prefTheme === 'dark' || prefTheme === 'system') ? prefTheme : null;
+                  var rawLegacy = localStorage.getItem('mediacore-theme');
+                  var validLegacy = (rawLegacy === 'light' || rawLegacy === 'dark' || rawLegacy === 'system') ? rawLegacy : null;
+                  var theme = validPref || validLegacy || 'dark';
+                  var resolved = theme;
+                  if (theme === 'system') {
+                    resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                  }
+                  if (resolved !== 'light' && resolved !== 'dark') {
+                    resolved = 'dark';
+                  }
+                  var root = document.documentElement;
+                  root.classList.remove('light', 'dark');
+                  root.classList.add(resolved);
+                  root.style.colorScheme = resolved;
                 } catch (e) {}
               })();
             `,
           }}
         />
       </head>
-      <body className="bg-slate-50 text-slate-900 antialiased">
+      <body className="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased selection:bg-cyan-500/20 selection:text-cyan-200">
         <Providers>
           <AuthGuard>
             <AppShell>{children}</AppShell>
