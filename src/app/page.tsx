@@ -100,21 +100,25 @@ export default function MissionControl() {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-800">Notifications</h2>
-              <span className="text-[11px] text-slate-400">{notifications.length} unread</span>
+              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">Notifications</h2>
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">{notifications.length} unread</span>
             </div>
           </CardHeader>
-          <CardBody className="p-0 divide-y divide-slate-100">
+          <CardBody className="p-0 divide-y divide-[var(--border-subtle)]">
             {notifications.slice(0, 5).map((n: any) => (
-              <div key={n.id} className="px-5 py-3 flex items-start gap-3">
-                <span className={`mt-1 w-2 h-2 rounded-full flex-shrink-0 ${
-                  n.severity === 'error' ? 'bg-rose-500' : n.severity === 'warning' ? 'bg-amber-500' : 'bg-emerald-500'
+              <div key={n.id} className="px-[var(--density-card-header-px)] py-[var(--density-card-header-py)] flex items-start gap-3">
+                <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${
+                  n.severity === 'error'
+                    ? 'bg-[var(--status-danger)]'
+                    : n.severity === 'warning'
+                    ? 'bg-[var(--status-warning)]'
+                    : 'bg-[var(--status-success)]'
                 }`} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-slate-700">{n.title}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">{n.message}</div>
+                  <div className="text-[13px] font-medium text-[var(--text-primary)]">{n.title}</div>
+                  <div className="text-[12px] text-[var(--text-secondary)] mt-0.5">{n.message}</div>
                 </div>
-                <span className="text-[11px] text-slate-400 flex-shrink-0">{formatRelative(n.created_at)}</span>
+                <span className="text-[11px] font-mono text-[var(--text-muted)] flex-shrink-0">{formatRelative(n.created_at)}</span>
               </div>
             ))}
           </CardBody>
@@ -125,8 +129,17 @@ export default function MissionControl() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-800">Recent Activity</h2>
-            <Link href="/activity" className="text-xs text-indigo-600 font-medium hover:text-indigo-700">View All</Link>
+            <div className="flex items-center gap-2">
+              <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">Recent Activity</h2>
+              {!IS_CONFIGURED && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
+                  Sample
+                </span>
+              )}
+            </div>
+            <Link href="/activity" className="text-[12px] text-[var(--accent-cyan)] font-medium hover:text-[var(--accent-cyan-bright)] transition-colors">
+              View All
+            </Link>
           </div>
         </CardHeader>
         {recentActivity.length === 0 ? (
@@ -138,17 +151,17 @@ export default function MissionControl() {
             />
           </CardBody>
         ) : (
-          <CardBody className="p-0 divide-y divide-slate-100">
+          <CardBody className="p-0 divide-y divide-[var(--border-subtle)]">
             {recentActivity.slice(0, 5).map((a: any, i: number) => (
-              <div key={i} className="px-5 py-3 flex items-center gap-3">
+              <div key={i} className="px-[var(--density-card-header-px)] py-[var(--density-card-header-py)] flex items-center gap-3 hover:bg-[var(--bg-surface-2)]/50 transition-colors">
                 <LifecycleBadge status={a.status || 'draft'} pipelineSteps={[a.status]} />
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm text-slate-700 truncate">
+                  <div className="text-[13px] text-[var(--text-primary)] truncate">
                     {a.brands?.name && <span className="font-medium">{a.brands.name}</span>}
-                    {a.action && <span className="text-slate-500"> — {a.action}</span>}
-                    {a.platform && <span className="text-slate-400"> → {a.platform}</span>}
+                    {a.action && <span className="text-[var(--text-secondary)]"> — {a.action}</span>}
+                    {a.platform && <span className="text-[var(--text-muted)]"> → {a.platform}</span>}
                   </div>
-                  <div className="text-xs text-slate-400">{formatRelative(a.created_at)}</div>
+                  <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">{formatRelative(a.created_at)}</div>
                 </div>
               </div>
             ))}

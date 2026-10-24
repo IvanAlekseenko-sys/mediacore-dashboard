@@ -16,8 +16,8 @@ export default function LoginPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="text-slate-400 text-sm">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)]">
+        <div className="text-[var(--text-muted)] text-[13px]">Loading...</div>
       </div>
     )
   }
@@ -55,19 +55,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-canvas)] px-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center mx-auto mb-4">
-            <span className="text-white font-bold text-xl">M</span>
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 shadow-[var(--glow-cyan)] flex items-center justify-center mx-auto mb-4">
+            <span className="text-slate-950 font-extrabold text-xl">M</span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">MediaCore</h1>
-          <p className="text-sm text-slate-500 mt-1">Sign in to Mission Control</p>
+          <h1 className="text-[21px] font-bold tracking-tight text-[var(--text-primary)]">MediaCore</h1>
+          <p className="text-[13px] text-[var(--text-secondary)] mt-1">Sign in to Mission Control</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mc-card bg-[var(--bg-surface-1)] rounded-xl border border-[var(--border-subtle)] shadow-[var(--shadow-card)] p-[var(--density-card-pad)] space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">
+            <label htmlFor="email" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">
               Email
             </label>
             <input
@@ -75,14 +75,14 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-surface-2)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] border border-[var(--border-default)] text-[13px] focus:outline-none focus:border-[var(--border-focus)] focus:ring-2 focus:ring-[var(--ring-focus)] transition-colors"
               placeholder="you@example.com"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">
+            <label htmlFor="password" className="block text-[12px] font-medium text-[var(--text-secondary)] mb-1.5">
               Password
             </label>
             <input
@@ -90,7 +90,7 @@ export default function LoginPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-surface-2)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] border border-[var(--border-default)] text-[13px] focus:outline-none focus:border-[var(--border-focus)] focus:ring-2 focus:ring-[var(--ring-focus)] transition-colors"
               placeholder="Enter your password"
               required
               minLength={6}
@@ -98,23 +98,28 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <div className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</div>
+            <div
+              role="alert"
+              className="text-[13px] text-[var(--status-danger)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] rounded-lg px-3 py-2"
+            >
+              {error}
+            </div>
           )}
 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-2.5 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-600 text-white border border-cyan-400/30 hover:from-blue-500 hover:to-cyan-500 shadow-[var(--glow-blue)] text-[13px] font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {submitting ? 'Signing in...' : isSignUp ? 'Create Account' : 'Sign In'}
           </button>
 
-          <p className="text-center text-sm text-slate-500">
+          <p className="text-center text-[13px] text-[var(--text-secondary)]">
             {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
             <button
               type="button"
               onClick={() => { setIsSignUp(!isSignUp); setError('') }}
-              className="text-indigo-600 hover:text-indigo-700 font-medium"
+              className="text-[var(--accent-cyan)] hover:text-[var(--accent-cyan-bright)] font-medium transition-colors"
             >
               {isSignUp ? 'Sign In' : 'Create one'}
             </button>
