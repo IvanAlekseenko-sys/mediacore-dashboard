@@ -6,7 +6,8 @@ import Link from 'next/link'
 import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
-import { demoBrands, demoContent, demoSchedules } from '@/lib/demo'
+import { demoBrands, demoContent, demoSchedules, DEMO_ACTION_MESSAGE } from '@/lib/demo'
+import { useToast } from '@/components/Toast'
 import { StatCard, StatusBadge, Card, CardHeader, DemoBanner } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
 
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
 
 export default function ProjectDashboard() {
   const params = useParams()
+  const { toast } = useToast()
   const brandId = params.id as string
   const [brand, setBrand] = useState<any>(null)
   const [content, setContent] = useState<any[]>([])
@@ -49,8 +51,31 @@ export default function ProjectDashboard() {
     f()
   }, [brandId])
 
-  const approveContent = async (id: string) => { await apiRequest(`/api/content/${id}/approve`, { method: 'POST' }); setContent(content.map(c => c.id === id ? { ...c, status: 'approved' } : c)) }
-  const deleteContent = async (id: string) => { if (!confirm('Delete this content permanently?')) return; await apiRequest(`/api/content/${id}`, { method: 'DELETE' }); setContent(content.filter(c => c.id !== id)) }
+  const approveContent = async (id: string) => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
+    try {
+      await apiRequest(`/api/content/${id}/approve`, { method: 'POST' })
+      setContent(content.map(c => c.id === id ? { ...c, status: 'approved' } : c))
+    } catch (e) {
+      console.error(e)
+    }
+  }
+  const deleteContent = async (id: string) => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
+    if (!confirm('Delete this content permanently?')) return
+    try {
+      await apiRequest(`/api/content/${id}`, { method: 'DELETE' })
+      setContent(content.filter(c => c.id !== id))
+    } catch (e) {
+      console.error(e)
+    }
+  }
 
   if (loading) return <div className="flex items-center justify-center h-64 text-slate-400 text-[13px]">Loading...</div>
 

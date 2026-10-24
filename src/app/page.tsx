@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
+import { demoOverview } from '@/lib/demo'
 import { StatCard, Card, CardHeader, CardBody, EmptyState, ErrorState, DemoBanner, LoadingCard, SectionHeader, LifecycleBadge } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
 
@@ -16,6 +17,12 @@ export default function MissionControl() {
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
+    if (!IS_CONFIGURED) {
+      setOverview(demoOverview)
+      setNotifications([])
+      setLoading(false)
+      return
+    }
     try {
       const [overviewRes, notifRes] = await Promise.all([
         fetchJson<{ data?: any }>(`${API_URL}/api/mission-control/overview`),

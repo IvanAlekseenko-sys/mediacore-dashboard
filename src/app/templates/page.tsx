@@ -1,9 +1,12 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { API_URL } from '@/lib/config'
+import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
+import { demoTemplates, DEMO_ACTION_MESSAGE } from '@/lib/demo'
+import { useToast } from '@/components/Toast'
+import { DemoBanner } from '@/components/ui'
 
 interface Template {
   id: string
@@ -18,6 +21,7 @@ interface Template {
 }
 
 export default function TemplateCenter() {
+  const { toast } = useToast()
   const [templates, setTemplates] = useState<Template[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<string>('all')
@@ -59,6 +63,11 @@ export default function TemplateCenter() {
   }, [])
 
   const loadTemplates = async () => {
+    if (!IS_CONFIGURED) {
+      setTemplates(demoTemplates)
+      setLoading(false)
+      return
+    }
     try {
       const result = await fetchJson<{ data?: Template[] }>(`${API_URL}/api/templates/v2`)
       setTemplates(result.data || [])
@@ -66,6 +75,10 @@ export default function TemplateCenter() {
   }
 
   const createTemplate = async () => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     try {
       await apiRequest(`/api/templates/v2`, {
         method: 'POST',
@@ -79,6 +92,10 @@ export default function TemplateCenter() {
 
   const updateTemplate = async () => {
     if (!selectedTemplate) return
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     try {
       await apiRequest(`/api/templates/v2/${selectedTemplate.id}`, {
         method: 'PUT',
@@ -91,6 +108,10 @@ export default function TemplateCenter() {
   }
 
   const deleteTemplate = async (id: string) => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     if (!confirm('Are you sure you want to delete this template?')) return
     try {
       await apiRequest(`/api/templates/v2/${id}`, { method: 'DELETE' })
@@ -99,6 +120,10 @@ export default function TemplateCenter() {
   }
 
   const archiveTemplate = async (id: string) => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     try {
       await apiRequest(`/api/templates/v2/${id}/archive`, { method: 'POST' })
       loadTemplates()
@@ -106,6 +131,10 @@ export default function TemplateCenter() {
   }
 
   const restoreTemplate = async (id: string) => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     try {
       await apiRequest(`/api/templates/v2/${id}/restore`, { method: 'POST' })
       loadTemplates()
@@ -113,6 +142,10 @@ export default function TemplateCenter() {
   }
 
   const duplicateTemplate = async (id: string) => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     try {
       await apiRequest(`/api/templates/v2/${id}/duplicate`, { method: 'POST' })
       loadTemplates()
@@ -120,6 +153,20 @@ export default function TemplateCenter() {
   }
 
   const previewTemplate = async (id: string) => {
+    if (!IS_CONFIGURED) {
+      const tpl = templates.find(t => t.id === id) || null
+      if (!tpl) return
+      setSelectedTemplate(tpl)
+      setPreviewData({
+        preview: {
+          contentTypes: tpl.config?.contentTypes || ['image_post'],
+          aiSettings: tpl.config?.ai || { promptStrategy: 'single-fact', temperature: 0.7, model: 'gpt-5.4-mini' },
+          publishingPlatforms: (tpl.config?.publishing?.platforms || []).filter((p: any) => p.enabled).map((p: any) => p.id),
+        },
+      })
+      setShowPreviewModal(true)
+      return
+    }
     try {
       const result = await fetchJson<{ data?: any }>(`${API_URL}/api/templates/v2/${id}/preview`)
       setPreviewData(result.data)
@@ -152,6 +199,7 @@ export default function TemplateCenter() {
 
   return (
     <div className="space-y-4">
+      {!IS_CONFIGURED && <DemoBanner />}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">

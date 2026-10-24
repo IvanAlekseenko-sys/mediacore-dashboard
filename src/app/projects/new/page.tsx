@@ -2,9 +2,12 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { API_URL } from '@/lib/config'
+import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
+import { demoTemplates, DEMO_ACTION_MESSAGE } from '@/lib/demo'
 import { useI18n } from '@/contexts/I18nContext'
+import { useToast } from '@/components/Toast'
+import { DemoBanner } from '@/components/ui'
 
 interface Template { id: string; name: string; description: string; category: string; config: any }
 interface WizardStep { id: string; label: string; icon: string }
@@ -67,6 +70,7 @@ function timezoneToHour(tz: string): number {
 export default function ProjectWizard() {
   const router = useRouter()
   const { t } = useI18n()
+  const { toast } = useToast()
   const [step, setStep] = useState(0)
   const [templates, setTemplates] = useState<Template[]>([])
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
@@ -101,7 +105,15 @@ export default function ProjectWizard() {
   })
 
   useEffect(() => {
-    fetchJson<{ data?: Template[] }>(`${API_URL}/api/templates`).then((d) => setTemplates(d.data || [])).finally(() => setLoading(false))
+    if (!IS_CONFIGURED) {
+      setTemplates(demoTemplates)
+      setLoading(false)
+      return
+    }
+    fetchJson<{ data?: Template[] }>(`${API_URL}/api/templates`)
+      .then((d) => setTemplates(d.data || []))
+      .catch((e) => console.error(e))
+      .finally(() => setLoading(false))
   }, [])
 
   const applyTemplate = (template: Template) => {
@@ -135,6 +147,10 @@ export default function ProjectWizard() {
   }
 
   const handleCreate = async () => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     setCreating(true)
     try {
       const projectConfig = {
@@ -190,6 +206,7 @@ export default function ProjectWizard() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
+      {!IS_CONFIGURED && <DemoBanner />}
       {/* Header */}
       <div>
         <h1 className="text-[20px] font-bold text-slate-900">{t('projects.newProject')}</h1>
@@ -499,8 +516,8 @@ export default function ProjectWizard() {
         {step < steps.length - 1 ? (
           <button onClick={() => setStep(step + 1)} disabled={step === 1 && !config.name} className="px-4 py-2 text-[13px] font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-40">Next</button>
         ) : (
-          <button onClick={handleCreate} disabled={creating || !config.name} className="px-6 py-2 text-[13px] font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-40">
-            {creating ? 'Creating...' : 'Create Project'}
+          <button onClick={handleCreate} disabled={!IS_CONFIGURED || creating || !config.name} title={!IS_CONFIGURED ? DEMO_ACTION_MESSAGE : undefined} className="px-6 py-2 text-[13px] font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-40">
+            {!IS_CONFIGURED ? 'Create Project (Requires Backend)' : creating ? 'Creating...' : 'Create Project'}
           </button>
         )}
       </div>

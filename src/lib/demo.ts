@@ -64,12 +64,19 @@ export const demoSchedules = [
   { id: 's3', brand_id: 'demo-books', platform: 'instagram', cron_expression: '0 10 * * *', timezone: 'UTC', active: true, next_run_at: new Date(Date.now() + 7200000).toISOString() },
 ]
 
+export const DEMO_ACTION_MESSAGE =
+  'Demo Mode — configure NEXT_PUBLIC_API_URL to perform live backend operations.'
+
 export const demoOverview = {
   stats: { projects: 3, contentGenerated: 47, contentPublished: 38, aiCostCents: 1240 },
+  projects: { active: 3, total: 3 },
+  content: { pendingReview: 4, publishedToday: 3, failed: 0, queued: 4 },
+  publishing: { queued: 0 },
+  ai: { costToday: 1240 },
   recentActivity: [
-    { brands: { name: 'Daily Globe Facts' }, platform: 'instagram', status: 'published', created_at: new Date(Date.now() - 7200000).toISOString() },
-    { brands: { name: 'Animal World' }, platform: 'telegram', status: 'published', created_at: new Date(Date.now() - 14400000).toISOString() },
-    { brands: { name: 'Top Books' }, platform: 'instagram', status: 'published', created_at: new Date(Date.now() - 86400000).toISOString() },
+    { brands: { name: 'Daily Globe Facts' }, action: 'Published post (Demo)', platform: 'instagram', status: 'published', created_at: new Date(Date.now() - 7200000).toISOString() },
+    { brands: { name: 'Animal World' }, action: 'Published post (Demo)', platform: 'telegram', status: 'published', created_at: new Date(Date.now() - 14400000).toISOString() },
+    { brands: { name: 'Top Books' }, action: 'Published post (Demo)', platform: 'instagram', status: 'published', created_at: new Date(Date.now() - 86400000).toISOString() },
   ],
 }
 
@@ -77,4 +84,95 @@ export const demoProviders = [
   { id: 'openai', name: 'OpenAI', available: false },
   { id: 'anthropic', name: 'Anthropic', available: false },
   { id: 'google', name: 'Google AI', available: false },
+]
+
+export const demoTemplates = [
+  {
+    id: 'demo-tpl-facts',
+    template_id: 'daily-facts',
+    name: 'Daily Facts & Trivia (Demo)',
+    description: 'Sample template for bite-sized educational facts with AI illustrations',
+    category: 'education',
+    is_system: true,
+    is_active: true,
+    created_at: new Date(Date.now() - 86400000 * 7).toISOString(),
+    config: {
+      contentTypes: ['image_post'],
+      ai: {
+        promptStrategy: 'single-fact',
+        systemPrompt: 'Generate a concise, verifiable educational fact suitable for social media.',
+        temperature: 0.7,
+        model: 'gpt-5.4-mini',
+      },
+      imageGeneration: { enabled: true, style: 'illustration', size: '1024x1024' },
+      publishing: {
+        platforms: [
+          { id: 'instagram', enabled: true, defaultSchedule: '0 9 * * *' },
+          { id: 'telegram', enabled: true, defaultSchedule: '0 8 * * *' },
+        ],
+        captionStyle: 'fact-with-emoji',
+        hashtagStrategy: '3-5-relevant',
+      },
+      review: { autoApprove: false, requireImage: true },
+      assets: { folder: 'templates', formats: ['png'] },
+      analytics: { categories: ['engagement'] },
+      defaults: { language: 'en', country: 'US', status: 'active' },
+    },
+  },
+  {
+    id: 'demo-tpl-curated',
+    template_id: 'curated-recommendations',
+    name: 'Curated Recommendations (Demo)',
+    description: 'Sample template for daily book, product, or media recommendations',
+    category: 'lifestyle',
+    is_system: true,
+    is_active: true,
+    created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
+    config: {
+      contentTypes: ['image_post'],
+      ai: {
+        promptStrategy: 'recommendation',
+        systemPrompt: 'Share a thoughtful daily recommendation with key takeaways.',
+        temperature: 0.7,
+        model: 'gpt-5.4-mini',
+      },
+      imageGeneration: { enabled: true, style: 'minimal', size: '1024x1024' },
+      publishing: {
+        platforms: [{ id: 'instagram', enabled: true, defaultSchedule: '0 10 * * *' }],
+        captionStyle: 'editorial',
+        hashtagStrategy: '3-5-relevant',
+      },
+      review: { autoApprove: false, requireImage: true },
+      assets: { folder: 'templates', formats: ['png'] },
+      analytics: { categories: ['engagement'] },
+      defaults: { language: 'en', country: 'US', status: 'active' },
+    },
+  },
+]
+
+export const demoActivities = [
+  {
+    id: 'demo-act-1',
+    brand_id: 'demo-globe',
+    action: 'publish.published',
+    actor: 'demo-preview',
+    details: { sample: true },
+    created_at: new Date(Date.now() - 7200000).toISOString(),
+  },
+  {
+    id: 'demo-act-2',
+    brand_id: 'demo-animals',
+    action: 'content.generated',
+    actor: 'demo-preview',
+    details: { sample: true },
+    created_at: new Date(Date.now() - 14400000).toISOString(),
+  },
+  {
+    id: 'demo-act-3',
+    brand_id: 'demo-books',
+    action: 'content.approved',
+    actor: 'demo-preview',
+    details: { sample: true },
+    created_at: new Date(Date.now() - 86400000).toISOString(),
+  },
 ]

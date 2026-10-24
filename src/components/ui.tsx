@@ -256,8 +256,8 @@ export function ErrorState({
   onRetry?: () => void
 }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-rose-500/12 border border-rose-500/25 flex items-center justify-center text-rose-400 mb-4">
+    <div className="flex flex-col items-center justify-center py-16 px-4 text-center" role="alert">
+      <div className="w-14 h-14 rounded-2xl bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] flex items-center justify-center text-[var(--status-danger)] mb-4">
         <svg className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
         </svg>
@@ -277,25 +277,39 @@ export function ErrorState({
   )
 }
 
-export function DemoBanner() {
+export function DemoBanner({ message }: { message?: string } = {}) {
   return (
-    <div className="bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded-xl px-[var(--density-banner-px)] py-[var(--density-banner-py)] flex items-center gap-3 transition-all">
-      <svg
-        className="w-5 h-5 text-[var(--status-warning)] flex-shrink-0"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-      </svg>
-      <div className="text-[13px] text-[var(--text-primary)]">
-        Demo Mode — showing sample data. Set{' '}
-        <code className="bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded font-mono text-[12px] text-[var(--accent-cyan)]">
-          NEXT_PUBLIC_API_URL
-        </code>{' '}
-        for live data.
+    <div
+      role="status"
+      aria-live="polite"
+      className="bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded-xl px-[var(--density-banner-px)] py-[var(--density-banner-py)] flex items-center justify-between gap-3 transition-all"
+    >
+      <div className="flex items-center gap-3">
+        <svg
+          className="w-5 h-5 text-[var(--status-warning)] flex-shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+        </svg>
+        <div className="text-[13px] text-[var(--text-primary)]">
+          <span className="font-semibold text-[var(--status-warning)]">Demo Mode</span> —{' '}
+          {message || (
+            <>
+              showing sample demonstration data. Live operations require{' '}
+              <code className="bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] px-1.5 py-0.5 rounded font-mono text-[12px] text-[var(--accent-cyan)]">
+                NEXT_PUBLIC_API_URL
+              </code>
+              .
+            </>
+          )}
+        </div>
       </div>
+      <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-[var(--bg-surface-2)] text-[var(--status-warning)] border border-[var(--status-warning-border)] flex-shrink-0">
+        Sample Data
+      </span>
     </div>
   )
 }

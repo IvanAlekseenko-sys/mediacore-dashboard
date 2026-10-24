@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { API_URL } from '@/lib/config'
+import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
+import { demoActivities } from '@/lib/demo'
+import { DemoBanner } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
 
 interface Activity {
@@ -50,6 +52,14 @@ export default function ActivityCenter() {
 
   const loadActivities = async () => {
     setLoading(true)
+    if (!IS_CONFIGURED) {
+      const filtered = filter
+        ? demoActivities.filter((a) => a.action === filter)
+        : demoActivities
+      setActivities(filtered)
+      setLoading(false)
+      return
+    }
     try {
       const params = new URLSearchParams()
       if (filter) params.set('action', filter)
@@ -82,6 +92,7 @@ export default function ActivityCenter() {
 
   return (
     <div className="space-y-4">
+      {!IS_CONFIGURED && <DemoBanner />}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">

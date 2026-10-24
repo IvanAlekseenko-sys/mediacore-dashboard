@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { API_URL } from '@/lib/config'
+import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
+import { demoBrands, DEMO_ACTION_MESSAGE } from '@/lib/demo'
 import { useI18n } from '@/contexts/I18nContext'
 import { useToast } from '@/components/Toast'
 import { EmptyState, DemoBanner } from '@/components/ui'
@@ -17,33 +18,69 @@ export default function ProjectsList() {
   const [actionMenu, setActionMenu] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchJson<{ data?: any[] }>(`${API_URL}/api/projects`).then((d) => setProjects(d.data || [])).finally(() => setLoading(false))
+    if (!IS_CONFIGURED) {
+      setProjects(demoBrands)
+      setLoading(false)
+      return
+    }
+    fetchJson<{ data?: any[] }>(`${API_URL}/api/projects`)
+      .then((d) => setProjects(d.data || []))
+      .catch((e) => console.error(e))
+      .finally(() => setLoading(false))
   }, [])
 
   const handleArchive = async (id: string, name: string) => {
+    if (!IS_CONFIGURED) {
+      setActionMenu(null)
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     if (!confirm(`Archive "${name}"?`)) return
-    await apiRequest(`/api/projects/${id}/archive`, { method: 'POST' })
-    setProjects(projects.filter((p) => p.id !== id))
-    setActionMenu(null)
-    toast(`"${name}" archived`)
+    try {
+      await apiRequest(`/api/projects/${id}/archive`, { method: 'POST' })
+      setProjects(projects.filter((p) => p.id !== id))
+      setActionMenu(null)
+      toast(`"${name}" archived`)
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const handleDuplicate = async (id: string) => {
-    const result = await fetchJson<{ data?: any }>(`${API_URL}/api/projects/${id}/duplicate`, { method: 'POST' })
-    if (result.data) { setProjects([...projects, result.data]); toast('Project duplicated') }
-    setActionMenu(null)
+    if (!IS_CONFIGURED) {
+      setActionMenu(null)
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
+    try {
+      const result = await fetchJson<{ data?: any }>(`${API_URL}/api/projects/${id}/duplicate`, { method: 'POST' })
+      if (result.data) { setProjects([...projects, result.data]); toast('Project duplicated') }
+      setActionMenu(null)
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const handleDelete = async (id: string, name: string) => {
+    if (!IS_CONFIGURED) {
+      setActionMenu(null)
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     if (!confirm(`DELETE "${name}"? This cannot be undone.`)) return
-    await apiRequest(`/api/projects/${id}`, { method: 'DELETE' })
-    setProjects(projects.filter((p) => p.id !== id))
-    setActionMenu(null)
-    toast(`"${name}" deleted`, 'error')
+    try {
+      await apiRequest(`/api/projects/${id}`, { method: 'DELETE' })
+      setProjects(projects.filter((p) => p.id !== id))
+      setActionMenu(null)
+      toast(`"${name}" deleted`, 'error')
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {!IS_CONFIGURED && <DemoBanner />}
       <div className="flex items-center justify-between">
         <div><h1 className="text-[20px] font-bold text-slate-900">{t('projects.title')}</h1><p className="text-[13px] text-slate-500 mt-0.5">{projects.length} project{projects.length !== 1 ? 's' : ''}</p></div>
         <Link href="/projects/new" className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-[13px] font-medium hover:bg-indigo-700 transition-colors">+ {t('projects.newProject')}</Link>

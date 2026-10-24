@@ -2,15 +2,18 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { API_URL } from '@/lib/config'
+import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
+import { demoContent, DEMO_ACTION_MESSAGE } from '@/lib/demo'
 import { useI18n } from '@/contexts/I18nContext'
+import { useToast } from '@/components/Toast'
 import { StatusBadge, LifecycleBadge, PipelineProgress, Card, EmptyState, DemoBanner } from '@/components/ui'
 import { formatRelative } from '@/lib/utils'
 
 export default function ReviewQueue() {
   const { t } = useI18n()
+  const { toast } = useToast()
   const [content, setContent] = useState<any[]>([])
   const [filter, setFilter] = useState('pending_review')
   const [loading, setLoading] = useState(true)
@@ -19,6 +22,19 @@ export default function ReviewQueue() {
 
   const fetchContent = async () => {
     setLoading(true)
+    if (!IS_CONFIGURED) {
+      const filtered =
+        filter === 'all'
+          ? demoContent
+          : demoContent.filter((item) => item.status === filter)
+      setContent(
+        [...filtered].sort(
+          (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        )
+      )
+      setLoading(false)
+      return
+    }
     try {
       const brandsData = await fetchJson<{ data?: any[] }>(`${API_URL}/api/projects`)
       const all: any[] = []
@@ -34,31 +50,65 @@ export default function ReviewQueue() {
   useEffect(() => { fetchContent() }, [filter])
 
   const handleApprove = async (id: string) => {
-    await apiRequest(`/api/content/${id}/approve`, { method: 'POST' })
-    fetchContent()
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
+    try {
+      await apiRequest(`/api/content/${id}/approve`, { method: 'POST' })
+      fetchContent()
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const handleReject = async (id: string) => {
-    await apiRequest(`/api/content/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'failed' }) })
-    fetchContent()
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
+    try {
+      await apiRequest(`/api/content/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'failed' }) })
+      fetchContent()
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const handleEdit = (item: any) => { setSelectedItem(item); setEditingBody(item.body) }
 
   const handleSaveEdit = async () => {
     if (!selectedItem) return
-    await apiRequest(`/api/content/${selectedItem.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: editingBody }) })
-    setSelectedItem(null)
-    fetchContent()
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      setSelectedItem(null)
+      return
+    }
+    try {
+      await apiRequest(`/api/content/${selectedItem.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body: editingBody }) })
+      setSelectedItem(null)
+      fetchContent()
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const handleRegenerate = async (brandId: string) => {
-    await apiRequest(`/api/content/brand/${brandId}/generate-now`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
-    fetchContent()
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
+    try {
+      await apiRequest(`/api/content/brand/${brandId}/generate-now`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) })
+      fetchContent()
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {!IS_CONFIGURED && <DemoBanner />}
       <div className="flex items-center justify-between">
         <div><h1 className="text-[20px] font-bold text-slate-900">{t('queue.title')}</h1><p className="text-[13px] text-slate-500 mt-0.5">{content.length} items</p></div>
         <div className="flex gap-1.5 bg-slate-100 rounded-lg p-1">

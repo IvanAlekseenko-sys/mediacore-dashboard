@@ -1,4 +1,4 @@
-import { API_URL } from './config'
+import { API_URL, IS_CONFIGURED } from './config'
 import { getAccessToken } from './auth-store'
 
 export interface APIResponse<T> {
@@ -35,6 +35,12 @@ function redirectToLogin(): void {
  * there is exactly one HTTP abstraction in the application.
  */
 export async function requestEnvelope<T>(path: string, options: RequestInit = {}): Promise<APIResponse<T>> {
+  if (!IS_CONFIGURED && !path.startsWith('http')) {
+    const message = 'Demo Mode — configure NEXT_PUBLIC_API_URL to perform live backend operations.'
+    showError(message)
+    throw new Error(message)
+  }
+
   const token = getAccessToken()
   const url = path.startsWith('http') ? path : `${API_URL}${path}`
 

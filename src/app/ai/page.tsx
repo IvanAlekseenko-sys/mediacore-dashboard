@@ -20,7 +20,7 @@ export default function AIProviders() {
     ]).then(([providersRes, projectsRes]) => {
       setProviders(providersRes.data || [])
       setProjects(projectsRes.data || [])
-    }).finally(() => setLoading(false))
+    }).catch((e) => console.error(e)).finally(() => setLoading(false))
   }, [])
 
   return (

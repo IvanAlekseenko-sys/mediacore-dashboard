@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { API_URL } from '@/lib/config'
+import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { fetchJson } from '@/lib/fetch'
 import { formatRelative } from '@/lib/utils'
 
@@ -24,6 +24,10 @@ export function NotificationBadge() {
   const triggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
+    if (!IS_CONFIGURED) {
+      setLoading(false)
+      return
+    }
     loadNotifications()
     const interval = setInterval(loadNotifications, 60000)
     return () => clearInterval(interval)
@@ -43,6 +47,10 @@ export function NotificationBadge() {
   }, [open])
 
   const loadNotifications = async () => {
+    if (!IS_CONFIGURED) {
+      setLoading(false)
+      return
+    }
     try {
       const result = await fetchJson<{ data?: Notification[] }>(`${API_URL}/api/notifications`)
       setNotifications(result.data || [])
@@ -107,7 +115,16 @@ export function NotificationBadge() {
               </Link>
             </div>
             <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-subtle)]">
-              {loading ? (
+              {!IS_CONFIGURED ? (
+                <div className="px-4 py-6 text-center text-[var(--text-secondary)] text-[12px]">
+                  <div className="font-semibold text-[var(--status-warning)] mb-1">Demo Mode</div>
+                  Live notifications require{' '}
+                  <code className="font-mono text-[11px] text-[var(--accent-cyan)]">
+                    NEXT_PUBLIC_API_URL
+                  </code>
+                  .
+                </div>
+              ) : loading ? (
                 <div className="px-4 py-8 text-center text-[var(--text-secondary)] text-[13px]">
                   Loading...
                 </div>

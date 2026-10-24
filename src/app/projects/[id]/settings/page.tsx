@@ -3,11 +3,13 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { API_URL } from '@/lib/config'
+import { API_URL, IS_CONFIGURED } from '@/lib/config'
 import { apiRequest } from '@/lib/api-client'
 import { fetchJson } from '@/lib/fetch'
+import { demoBrands, DEMO_ACTION_MESSAGE } from '@/lib/demo'
 import { useToast } from '@/components/Toast'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { DemoBanner } from '@/components/ui'
 import { t } from '@/lib/i18n'
 
 export default function ProjectSettings() {
@@ -22,10 +24,23 @@ export default function ProjectSettings() {
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false)
 
   useEffect(() => {
-    fetchJson<{ data?: any }>(`${API_URL}/api/projects/${brandId}`).then((d) => setBrand(d.data)).finally(() => setLoading(false))
+    if (!IS_CONFIGURED) {
+      const b = demoBrands.find((x) => x.id === brandId)
+      setBrand(b ? { ...b } : { ...demoBrands[0] })
+      setLoading(false)
+      return
+    }
+    fetchJson<{ data?: any }>(`${API_URL}/api/projects/${brandId}`)
+      .then((d) => setBrand(d.data))
+      .catch((e) => console.error(e))
+      .finally(() => setLoading(false))
   }, [brandId])
 
   const save = async () => {
+    if (!IS_CONFIGURED) {
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
     setSaving(true)
     try {
       await apiRequest(`/api/projects/${brandId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(brand) })
@@ -35,15 +50,33 @@ export default function ProjectSettings() {
   }
 
   const archive = async () => {
-    await apiRequest(`/api/projects/${brandId}/archive`, { method: 'POST' })
-    toast(t('common.actionSuccess'))
-    router.push('/projects')
+    if (!IS_CONFIGURED) {
+      setShowArchiveConfirm(false)
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
+    try {
+      await apiRequest(`/api/projects/${brandId}/archive`, { method: 'POST' })
+      toast(t('common.actionSuccess'))
+      router.push('/projects')
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const deleteProject = async () => {
-    await apiRequest(`/api/projects/${brandId}`, { method: 'DELETE' })
-    toast(t('common.actionSuccess'))
-    router.push('/projects')
+    if (!IS_CONFIGURED) {
+      setShowDeleteConfirm(false)
+      toast(DEMO_ACTION_MESSAGE, 'info')
+      return
+    }
+    try {
+      await apiRequest(`/api/projects/${brandId}`, { method: 'DELETE' })
+      toast(t('common.actionSuccess'))
+      router.push('/projects')
+    } catch (e) {
+      console.error(e)
+    }
   }
 
   const togglePlatform = (platformId: string) => {
@@ -69,6 +102,7 @@ export default function ProjectSettings() {
 
   return (
     <div className="space-y-6 animate-fade-in max-w-3xl">
+      {!IS_CONFIGURED && <DemoBanner />}
       <div className="flex items-center justify-between">
         <div><Link href={`/projects/${brandId}`} className="text-[12px] text-slate-400 hover:text-slate-600">← {brand.name}</Link><h1 className="text-[20px] font-bold text-slate-900 mt-1">{t('settings.title')}</h1></div>
         <div className="flex gap-2">
@@ -144,7 +178,7 @@ export default function ProjectSettings() {
       </div>
 
       {/* Save */}
-      <div className="flex justify-end"><button onClick={save} disabled={saving} className="px-6 py-2.5 text-[13px] font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50">{saving ? t('common.saving') : t('common.save')}</button></div>
+      <div className="flex justify-end"><button onClick={save} disabled={!IS_CONFIGURED || saving} title={!IS_CONFIGURED ? DEMO_ACTION_MESSAGE : undefined} className="px-6 py-2.5 text-[13px] font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50">{!IS_CONFIGURED ? `${t('common.save')} (Demo Mode)` : saving ? t('common.saving') : t('common.save')}</button></div>
 
       {/* Dialogs */}
       <ConfirmDialog open={showArchiveConfirm} title={t('confirmDialogs.confirmArchive')} message={t('confirmDialogs.archiveProject')} confirmLabel={t('templates.archive')} confirmColor="bg-amber-600" onConfirm={archive} onCancel={() => setShowArchiveConfirm(false)} />
