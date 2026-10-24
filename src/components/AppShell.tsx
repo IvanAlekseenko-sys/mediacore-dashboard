@@ -98,20 +98,20 @@ function MobileUserSection() {
   const email = user?.email || 'admin@mediacore'
 
   return (
-    <div className="px-4 py-4 border-t border-slate-800/80 bg-slate-950/40">
+    <div className="px-4 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-sidebar-footer)]">
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 text-xs font-semibold">
+        <div className="w-8 h-8 rounded-full bg-[var(--accent-cyan-soft)] border border-[var(--accent-cyan-border)] flex items-center justify-center text-[var(--nav-active-text)] text-xs font-semibold">
           {initial}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[13px] text-slate-100 font-medium truncate">{displayName}</div>
-          <div className="text-[12px] text-slate-400 truncate">{email}</div>
+          <div className="text-[13px] text-[var(--text-primary)] font-medium truncate">{displayName}</div>
+          <div className="text-[12px] text-[var(--text-secondary)] truncate">{email}</div>
         </div>
         {signOut && (
           <button
             type="button"
             onClick={() => signOut()}
-            className="px-2.5 py-1.5 rounded-lg text-[12px] text-slate-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+            className="px-2.5 py-1.5 rounded-lg text-[12px] text-[var(--text-secondary)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
             title={locale === 'ru' ? 'Выйти' : 'Sign out'}
           >
             {locale === 'ru' ? 'Выйти' : 'Sign out'}
@@ -199,22 +199,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
-            className="absolute left-0 top-0 bottom-0 w-72 max-w-[85vw] bg-[var(--bg-sidebar)] text-slate-200 border-r border-slate-800 flex flex-col shadow-2xl"
+            className="absolute left-0 top-0 bottom-0 w-72 max-w-[85vw] bg-[var(--bg-sidebar)] text-[var(--text-secondary)] border-r border-[var(--border-subtle)] flex flex-col shadow-2xl"
             style={{ animation: 'slideIn 0.2s ease-out' }}
           >
             {/* Header with close button */}
-            <div className="h-16 flex items-center justify-between px-5 border-b border-slate-800/80">
+            <div className="h-[var(--density-header-h)] flex items-center justify-between px-5 border-b border-[var(--border-subtle)]">
               <Link href="/" onClick={closeDrawer} className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center">
                   <span className="text-slate-950 font-extrabold text-sm">M</span>
                 </div>
-                <span className="text-white font-semibold text-[15px]">MediaCore</span>
+                <span className="text-[var(--text-primary)] font-semibold text-[15px]">MediaCore</span>
               </Link>
               <button
                 ref={drawerCloseRef}
                 type="button"
                 onClick={closeDrawer}
-                className="w-11 h-11 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg"
+                className="w-11 h-11 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--nav-hover-bg)] rounded-lg"
                 aria-label="Close menu"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -224,7 +224,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             {/* Nav items */}
-            <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+            <nav className="flex-1 px-3 py-4 flex flex-col gap-[var(--density-nav-gap)] overflow-y-auto">
               {allMobileNav.map((item) => {
                 const active =
                   item.href === '/'
@@ -239,12 +239,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                     aria-current={active ? 'page' : undefined}
                     className={`flex items-center gap-3 px-4 py-3 rounded-lg text-[14px] font-medium transition-colors ${
                       active
-                        ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-400/25'
-                        : 'text-slate-300 hover:bg-slate-800/80'
+                        ? 'bg-[var(--accent-cyan-soft)] text-[var(--nav-active-text)] border border-[var(--accent-cyan-border)]'
+                        : 'text-[var(--text-secondary)] border border-transparent hover:bg-[var(--nav-hover-bg)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <svg
-                      className="w-5 h-5"
+                      className={`w-5 h-5 ${active ? 'text-[var(--nav-active-text)]' : 'text-[var(--text-muted)]'}`}
                       fill="none"
                       viewBox="0 0 24 24"
                       stroke="currentColor"
@@ -266,7 +266,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Main Content Area */}
       <div className="md:ml-60 min-h-screen flex flex-col">
         {/* Sticky Top Header (Unified Mobile + Desktop) */}
-        <header className="h-16 bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)] flex items-center justify-between px-4 md:px-6 sticky top-0 z-30 gap-3">
+        <header className="h-[var(--density-header-h)] bg-[var(--bg-glass)] backdrop-blur-md border-b border-[var(--border-subtle)] flex items-center justify-between px-4 md:px-6 sticky top-0 z-30 gap-3 transition-all">
           {/* Left: Mobile Drawer Trigger + Brand / Desktop Section Title */}
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -315,7 +315,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 mc-shell-main max-w-[1600px] w-full mx-auto transition-all">
           {children}
         </main>
       </div>

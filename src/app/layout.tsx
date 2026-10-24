@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" className="dark" data-density="comfortable" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -20,8 +20,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 try {
                   var rawPrefs = localStorage.getItem('mediacore-preferences');
                   var prefTheme = null;
+                  var prefDensity = null;
                   if (rawPrefs) {
-                    try { prefTheme = JSON.parse(rawPrefs).theme; } catch (e) {}
+                    try {
+                      var parsed = JSON.parse(rawPrefs);
+                      prefTheme = parsed.theme;
+                      prefDensity = parsed.density;
+                    } catch (e) {}
                   }
                   var validPref = (prefTheme === 'light' || prefTheme === 'dark' || prefTheme === 'system') ? prefTheme : null;
                   var rawLegacy = localStorage.getItem('mediacore-theme');
@@ -34,10 +39,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   if (resolved !== 'light' && resolved !== 'dark') {
                     resolved = 'dark';
                   }
+                  var density = (prefDensity === 'compact' || prefDensity === 'comfortable') ? prefDensity : 'comfortable';
                   var root = document.documentElement;
                   root.classList.remove('light', 'dark');
                   root.classList.add(resolved);
                   root.style.colorScheme = resolved;
+                  root.dataset.density = density;
                 } catch (e) {}
               })();
             `,

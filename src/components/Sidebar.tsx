@@ -107,22 +107,22 @@ export function Sidebar({ onMobileClose }: { onMobileClose?: () => void }) {
   return (
     <aside
       aria-label="Primary Sidebar Navigation"
-      className="hidden md:flex w-60 bg-[var(--bg-sidebar)] text-slate-300 border-r border-slate-800/80 flex-col h-screen fixed left-0 top-0 z-40 select-none"
+      className="hidden md:flex w-60 bg-[var(--bg-sidebar)] text-[var(--text-secondary)] border-r border-[var(--border-subtle)] flex-col h-screen fixed left-0 top-0 z-40 select-none"
     >
       {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-5 border-b border-slate-800/80">
+      <div className="h-[var(--density-header-h)] flex items-center justify-between px-5 border-b border-[var(--border-subtle)] transition-all">
         <Link
           href="/"
-          className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-cyan-400"
+          className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
         >
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-[0_0_16px_-4px_rgba(34,211,238,0.45)]">
             <span className="text-slate-950 font-extrabold text-sm tracking-tight">M</span>
           </div>
           <div>
-            <span className="text-slate-100 font-semibold text-[15px] tracking-tight block leading-none">
+            <span className="text-[var(--text-primary)] font-semibold text-[15px] tracking-tight block leading-none">
               MediaCore
             </span>
-            <span className="text-[11px] font-mono text-cyan-400/80 tracking-wider uppercase block mt-1 leading-none">
+            <span className="text-[11px] font-mono text-[var(--accent-cyan)] tracking-wider uppercase block mt-1 leading-none">
               Command OS
             </span>
           </div>
@@ -133,9 +133,9 @@ export function Sidebar({ onMobileClose }: { onMobileClose?: () => void }) {
       <NavContent pathname={pathname} t={t} locale={locale} onClick={handleNavClick} />
 
       {/* Telemetry / Mode Status Footer */}
-      <div className="px-4 py-3.5 border-t border-slate-800/80 bg-slate-950/50">
+      <div className="px-4 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-sidebar-footer)]">
         <div className="flex items-center justify-between text-[12px]">
-          <div className="flex items-center gap-2 text-slate-400">
+          <div className="flex items-center gap-2 text-[var(--text-secondary)]">
             <span
               className={`w-2 h-2 rounded-full ${
                 IS_CONFIGURED
@@ -143,7 +143,7 @@ export function Sidebar({ onMobileClose }: { onMobileClose?: () => void }) {
                   : 'bg-amber-400'
               }`}
             />
-            <span className="font-medium text-slate-300">
+            <span className="font-medium text-[var(--text-primary)]">
               {IS_CONFIGURED
                 ? locale === 'ru'
                   ? 'API подключён'
@@ -153,7 +153,7 @@ export function Sidebar({ onMobileClose }: { onMobileClose?: () => void }) {
                 : 'Demo Mode'}
             </span>
           </div>
-          <span className="font-mono text-[11px] text-slate-500">v0.5</span>
+          <span className="font-mono text-[11px] text-[var(--text-muted)]">v0.5</span>
         </div>
       </div>
     </aside>
@@ -184,22 +184,22 @@ function NavContent({
         onClick={onClick}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'group relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-all duration-150',
+          'group relative flex items-center gap-3 px-[var(--density-nav-px)] py-[var(--density-nav-py)] rounded-lg text-[13px] font-medium transition-all duration-150',
           active
-            ? 'bg-cyan-500/12 text-cyan-300 border border-cyan-400/25 shadow-[0_0_16px_-6px_rgba(34,211,238,0.28)]'
-            : 'text-slate-400 border border-transparent hover:bg-slate-800/70 hover:text-slate-100'
+            ? 'bg-[var(--accent-cyan-soft)] text-[var(--nav-active-text)] border border-[var(--accent-cyan-border)] shadow-[var(--glow-cyan)]'
+            : 'text-[var(--text-secondary)] border border-transparent hover:bg-[var(--nav-hover-bg)] hover:text-[var(--text-primary)]'
         )}
       >
         {active && (
           <span
             aria-hidden="true"
-            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-cyan-400"
+            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-[var(--accent-cyan)]"
           />
         )}
         <span
           className={cn(
             'transition-colors',
-            active ? 'text-cyan-300' : 'text-slate-400 group-hover:text-slate-200'
+            active ? 'text-[var(--nav-active-text)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
           )}
         >
           <Icon d={item.icon} />
@@ -210,13 +210,13 @@ function NavContent({
   }
 
   return (
-    <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-      <div className="text-[11px] font-mono font-semibold text-slate-500 uppercase tracking-wider px-3 mb-2">
+    <nav className="flex-1 px-3 py-4 flex flex-col gap-[var(--density-nav-gap)] overflow-y-auto">
+      <div className="text-[11px] font-mono font-semibold text-[var(--text-muted)] uppercase tracking-wider px-3 mb-1.5">
         {t('nav.main')}
       </div>
       {MAIN_NAV_ITEMS.map(renderLink)}
 
-      <div className="text-[11px] font-mono font-semibold text-slate-500 uppercase tracking-wider px-3 mt-6 mb-2">
+      <div className="text-[11px] font-mono font-semibold text-[var(--text-muted)] uppercase tracking-wider px-3 mt-[var(--density-nav-section-mt)] mb-1.5">
         {t('nav.system')}
       </div>
       {SYSTEM_NAV_ITEMS.map(renderLink)}

@@ -39,7 +39,7 @@ export function StatCard({
 
   const content = (
     <div
-      className={`relative overflow-hidden bg-[var(--bg-surface-1)] rounded-xl border border-[var(--border-subtle)] p-5 shadow-[var(--shadow-card)] transition-all duration-200 ${
+      className={`relative overflow-hidden bg-[var(--bg-surface-1)] rounded-xl border border-[var(--border-subtle)] p-[var(--density-card-pad)] shadow-[var(--shadow-card)] transition-all duration-200 ${
         href
           ? 'hover:border-[var(--accent-cyan-border)] hover:shadow-[var(--glow-cyan)] hover:-translate-y-0.5 cursor-pointer group'
           : ''
@@ -50,7 +50,7 @@ export function StatCard({
           topAccents[color] || topAccents.slate
         }`}
       />
-      <div className="flex items-center justify-between mb-2.5">
+      <div className="flex items-center justify-between mb-[var(--density-stat-mb)]">
         <span className="text-[13px] font-medium text-[var(--text-secondary)]">{label}</span>
         {icon && (
           <span className="w-7 h-7 rounded-lg bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] group-hover:text-[var(--accent-cyan-bright)] transition-colors">
@@ -192,7 +192,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`bg-[var(--bg-surface-1)] rounded-xl border border-[var(--border-subtle)] shadow-[var(--shadow-card)] ${className}`}
+      className={`mc-card bg-[var(--bg-surface-1)] rounded-xl border border-[var(--border-subtle)] shadow-[var(--shadow-card)] transition-all ${className}`}
     >
       {children}
     </div>
@@ -207,7 +207,7 @@ export function CardHeader({
   className?: string
 }) {
   return (
-    <div className={`px-5 py-3.5 border-b border-[var(--border-subtle)] ${className}`}>
+    <div className={`px-[var(--density-card-header-px)] py-[var(--density-card-header-py)] border-b border-[var(--border-subtle)] ${className}`}>
       {children}
     </div>
   )
@@ -220,7 +220,7 @@ export function CardBody({
   children: ReactNode
   className?: string
 }) {
-  return <div className={`p-5 ${className}`}>{children}</div>
+  return <div className={`p-[var(--density-card-pad)] ${className}`}>{children}</div>
 }
 
 export function EmptyState({
@@ -279,7 +279,7 @@ export function ErrorState({
 
 export function DemoBanner() {
   return (
-    <div className="bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded-xl px-4 py-3 flex items-center gap-3">
+    <div className="bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] rounded-xl px-[var(--density-banner-px)] py-[var(--density-banner-py)] flex items-center gap-3 transition-all">
       <svg
         className="w-5 h-5 text-[var(--status-warning)] flex-shrink-0"
         viewBox="0 0 24 24"
@@ -321,8 +321,8 @@ export function Button({
       'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-2)]',
   }
   const sizes = {
-    sm: 'px-3 py-1.5 text-[12px]',
-    md: 'px-4 py-2 text-[13px]',
+    sm: 'px-[var(--density-btn-sm-px)] py-[var(--density-btn-sm-py)] text-[12px]',
+    md: 'px-[var(--density-btn-md-px)] py-[var(--density-btn-md-py)] text-[13px]',
   }
   return (
     <button
@@ -344,7 +344,7 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 export function LoadingCard() {
   return (
-    <div className="bg-[var(--bg-surface-1)] rounded-xl border border-[var(--border-subtle)] p-5 space-y-3">
+    <div className="bg-[var(--bg-surface-1)] rounded-xl border border-[var(--border-subtle)] p-[var(--density-card-pad)] space-y-3">
       <Skeleton className="h-4 w-24" />
       <Skeleton className="h-8 w-16" />
     </div>

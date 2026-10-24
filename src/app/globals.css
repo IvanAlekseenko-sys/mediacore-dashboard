@@ -14,12 +14,15 @@
   /* Surface & Background Hierarchy (Obsidian / Graphite) */
   --bg-canvas: #070a12;
   --bg-sidebar: #050810;
+  --bg-sidebar-footer: rgba(2, 6, 23, 0.50);
   --bg-surface-1: #0c111d;
   --bg-surface-2: #111927;
   --bg-surface-3: #182235;
   --bg-elevated: #141e30;
   --bg-glass: rgba(12, 17, 29, 0.84);
   --bg-overlay: rgba(3, 6, 12, 0.72);
+  --nav-hover-bg: rgba(30, 41, 59, 0.70);
+  --nav-active-text: #67e8f9;
 
   /* Text Hierarchy (WCAG AA Checked against Obsidian/Graphite surfaces) */
   --text-primary: #f1f5f9;
@@ -105,6 +108,47 @@
   /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Interface Density Tokens — Default: Comfortable */
+  --density-header-h: 4rem;
+  --density-main-pad-sm: 1rem;
+  --density-main-pad-md: 1.5rem;
+  --density-main-pad-lg: 2rem;
+  --density-card-pad: 1.25rem;
+  --density-card-header-px: 1.25rem;
+  --density-card-header-py: 0.875rem;
+  --density-stat-mb: 0.625rem;
+  --density-banner-px: 1rem;
+  --density-banner-py: 0.75rem;
+  --density-nav-px: 0.75rem;
+  --density-nav-py: 0.625rem;
+  --density-nav-gap: 0.25rem;
+  --density-nav-section-mt: 1.5rem;
+  --density-btn-sm-px: 0.75rem;
+  --density-btn-sm-py: 0.375rem;
+  --density-btn-md-px: 1rem;
+  --density-btn-md-py: 0.5rem;
+}
+
+html[data-density="compact"] {
+  --density-header-h: 3.25rem;
+  --density-main-pad-sm: 0.75rem;
+  --density-main-pad-md: 1rem;
+  --density-main-pad-lg: 1.25rem;
+  --density-card-pad: 0.875rem;
+  --density-card-header-px: 1rem;
+  --density-card-header-py: 0.625rem;
+  --density-stat-mb: 0.375rem;
+  --density-banner-px: 0.875rem;
+  --density-banner-py: 0.5rem;
+  --density-nav-px: 0.625rem;
+  --density-nav-py: 0.375rem;
+  --density-nav-gap: 0.125rem;
+  --density-nav-section-mt: 1rem;
+  --density-btn-sm-px: 0.625rem;
+  --density-btn-sm-py: 0.25rem;
+  --density-btn-md-px: 0.875rem;
+  --density-btn-md-py: 0.375rem;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -115,13 +159,16 @@ html.light {
   color-scheme: light;
 
   --bg-canvas: #f1f5f9;
-  --bg-sidebar: #090d16;
+  --bg-sidebar: #ffffff;
+  --bg-sidebar-footer: #f8fafc;
   --bg-surface-1: #ffffff;
   --bg-surface-2: #f8fafc;
   --bg-surface-3: #e2e8f0;
   --bg-elevated: #ffffff;
   --bg-glass: rgba(255, 255, 255, 0.88);
   --bg-overlay: rgba(15, 23, 42, 0.50);
+  --nav-hover-bg: #f1f5f9;
+  --nav-active-text: #0e7490;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -196,6 +243,29 @@ body {
 :focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
+}
+
+/* Explicit Density-Aware Component Styles */
+.mc-shell-main {
+  padding: var(--density-main-pad-sm);
+}
+@media (min-width: 768px) {
+  .mc-shell-main {
+    padding: var(--density-main-pad-md);
+  }
+}
+@media (min-width: 1024px) {
+  .mc-shell-main {
+    padding: var(--density-main-pad-lg);
+  }
+}
+
+html[data-density="compact"] .mc-card.p-6,
+html[data-density="compact"] .mc-card.p-5 {
+  padding: var(--density-card-pad);
+}
+html[data-density="compact"] .mc-card.space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 0.75rem;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

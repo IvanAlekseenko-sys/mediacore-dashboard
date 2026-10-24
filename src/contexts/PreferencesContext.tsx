@@ -57,6 +57,12 @@ export function applyThemePreference(theme: Theme) {
   root.style.colorScheme = resolved
 }
 
+export function applyDensityPreference(density: Density) {
+  if (typeof window === 'undefined') return
+  const valid: Density = density === 'compact' || density === 'comfortable' ? density : 'comfortable'
+  document.documentElement.dataset.density = valid
+}
+
 function loadPreferences(): UserPreferences {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
@@ -66,7 +72,11 @@ function loadPreferences(): UserPreferences {
         parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
           ? parsed.theme
           : defaultPreferences.theme
-      return { ...defaultPreferences, ...parsed, theme: validTheme }
+      const validDensity: Density =
+        parsed.density === 'compact' || parsed.density === 'comfortable'
+          ? parsed.density
+          : defaultPreferences.density
+      return { ...defaultPreferences, ...parsed, theme: validTheme, density: validDensity }
     }
     const legacyTheme = localStorage.getItem(LEGACY_THEME_KEY)
     if (legacyTheme === 'light' || legacyTheme === 'dark' || legacyTheme === 'system') {
@@ -112,6 +122,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const loaded = loadPreferences()
     setPreferences(loaded)
     applyThemePreference(loaded.theme)
+    applyDensityPreference(loaded.density)
     setHydrated(true)
   }, [])
 
@@ -129,6 +140,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       savePreferences(updated)
       if (key === 'theme') {
         applyThemePreference(value as Theme)
+      } else if (key === 'density') {
+        applyDensityPreference(value as Density)
       }
       return updated
     })
