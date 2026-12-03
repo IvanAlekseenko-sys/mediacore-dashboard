@@ -1,175 +1,102 @@
 # MediaCore Dashboard
 
-> Mission Control Center for the MediaCore media operating system.
-> Part of the MediaCore platform workspace (`C:\Projects\MediaCorePlatform`).
+## Project Overview
 
----
+MediaCore Dashboard is a standalone Next.js web application serving as the Mission Control interface for managing multi-project media workflows. It provides a unified workspace for overseeing projects, reviewing generated content in a central queue, managing templates, configuring settings, and monitoring activity.
 
-## Overview
+The dashboard is designed to connect to a REST API backend over HTTPS and authenticate users via Supabase Auth. When no backend environment variables are configured, it runs in a built-in **Demo Mode** with sample data and write-protection safeguards so the UI and workflows can be evaluated locally without external infrastructure.
 
-MediaCore Dashboard is the primary interface for managing AI-powered media projects. It is NOT a project-specific dashboard — it is the **Mission Control Center** for the entire Workspace.
+## Key Features
 
-The dashboard communicates with a Railway-hosted API backend over HTTPS.
+- **Mission Control (`/`):** Cross-project overview with metric cards, active projects, and quick actions.
+- **Review Queue (`/queue`):** Multi-project content review queue with concurrent loading and status filtering (e.g., `?status=failed`).
+- **Project Management (`/projects`, `/projects/new`, `/projects/[id]`, `/projects/[id]/settings`):** Create, inspect, configure, archive, and delete projects with confirmation dialogs.
+- **Template Center (`/templates`):** Browse and manage content templates aligned with `/api/templates/v2`.
+- **Authentication & Guards (`/login`):** Supabase Auth integration with session handling and route guards.
+- **Standalone Demo Mode:** Automatic fallback to sample projects with clear visual indicators and blocked live mutations when no backend is configured.
+- **Theming & Localization:** Light, dark, and system themes using semantic Tailwind CSS v4 tokens, plus English and Russian localization.
 
-### Domain Model
+## Technology Stack
 
-```
-Workspace (root)
-    └── Projects
-            └── Platforms
-                    └── Content
-                            └── Publishing
-                                    └── Analytics
-```
+- **Framework:** Next.js 15 (`15.5.20`, App Router)
+- **UI Library:** React 19 (`19.2.7`)
+- **Language:** TypeScript (`5.8`)
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`)
+- **Authentication:** Supabase JS (`@supabase/supabase-js`)
+- **Deployment Target:** Vercel (standalone deployment)
 
-```
-Vercel (Dashboard)  ──HTTPS──▶  Railway (API)  ──▶  Supabase
-                                    │
-                                    ▼
-                                 Railway (Worker)  ──▶  Redis
-```
+## Architecture / Project Structure
 
----
-
-## Live Deployment
-
-| Environment | URL |
-|-------------|-----|
-| **Production** | https://mediacore-standalone-dashboard.vercel.app |
-| **GitHub** | https://github.com/IvanAlekseenko-sys/mediacore-dashboard |
-
----
-
-## Tech Stack
-
-- Next.js 15.5.20 (App Router)
-- React 19.2.7
-- Tailwind CSS v4
-- TypeScript
-
----
-
-## Project Structure
-
-```
-MediaCorePlatform/
-├── MediaCore/              Backend monorepo (API, Worker, packages)
-└── MediaCoreDashboard/     Frontend (this repository)
-    ├── src/
-    │   ├── app/              # Pages (App Router)
-    │   │   ├── layout.tsx    # Root layout + sidebar
-    │   │   ├── page.tsx      # Mission Control home
-    │   │   ├── queue/        # Review Queue
-    │   │   ├── projects/     # Projects list + detail
-    │   │   │   └── [id]/     # Per-project views
-    │   │   ├── ai/           # AI Providers
-    │   │   └── settings/     # Global settings
-    │   ├── components/       # Reusable UI components
-    │   │   ├── Sidebar.tsx
-    │   │   ├── ui.tsx        # StatCard, StatusBadge, Card, Button
-    │   │   └── SetupBanner.tsx
-    │   └── lib/              # Utilities
-    │       ├── config.ts     # API URL configuration
-    │       ├── api.ts        # API client
-    │       ├── fetch.ts      # Typed fetch wrapper
-    │       ├── utils.ts      # Formatting helpers
-    │       └── demo.ts       # Demo data for preview
-    ├── postcss.config.js
-    ├── next.config.js
-    ├── tailwind.config.ts
-    └── tsconfig.json
+```text
+mediacore-dashboard/
+├── src/
+│   ├── app/                      # Next.js App Router pages (19 routes)
+│   │   ├── page.tsx              # Mission Control home
+│   │   ├── login/                # Supabase authentication
+│   │   ├── queue/                # Global Review Queue
+│   │   ├── templates/            # Template Center
+│   │   ├── activity/             # Activity log
+│   │   ├── ai/                   # AI provider overview
+│   │   ├── settings/             # Global user preferences
+│   │   └── projects/             # Project list, creation, detail & sub-views
+│   │       ├── new/
+│   │       └── [id]/             # overview, settings, content, prompts, ai-config,
+│   │                             # assets, schedules, publishing
+│   ├── components/               # Reusable UI components, theme provider, banners, dialogs
+│   └── lib/                      # API client, config, auth helpers, demo data, utilities
+├── next.config.js
+├── postcss.config.js
+├── tailwind.config.ts
+└── tsconfig.json
 ```
 
----
+The frontend communicates with an external backend API over HTTPS and has zero monorepo package dependencies so it can be built and deployed independently on Vercel.
 
-## Pages (12 routes)
+## Installation and Setup
 
-| Route | Description |
-|-------|-------------|
-| `/` | Mission Control — stats, review queue, activity |
-| `/queue` | Global Review Queue across all projects |
-| `/projects` | Projects list |
-| `/projects/[id]` | Project dashboard |
-| `/projects/[id]/content` | Content list |
-| `/projects/[id]/content/[contentId]` | Content editor |
-| `/projects/[id]/publishing` | Publishing history |
-| `/projects/[id]/schedules` | Schedule manager |
-| `/projects/[id]/settings` | Project settings |
-| `/ai` | AI provider management |
-| `/settings` | Global settings |
+### Prerequisites
 
----
-
-## Features
-
-- **Mission Control** — Cross-project overview, stats, activity
-- **Review Queue** — Global content review across all projects
-- **Project Management** — Create, configure, manage projects
-- **Content Editor** — Edit content with live preview
-- **Publishing** — Track publishing history across platforms
-- **AI Providers** — Manage AI provider connections
-- **Internationalization** — English + Russian
-- **User Preferences** — Theme, date format, language, density
-- **Demo Mode** — Realistic mock data when API is not configured
-
-## Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `NEXT_PUBLIC_API_URL` | No | Railway API URL. If not set, dashboard shows demo data. |
-
----
-
-## Deployment
-
-### Vercel (Production)
-
-Dashboard is deployed on Vercel as a standalone project.
-
-**GitHub repository**: https://github.com/IvanAlekseenko-sys/mediacore-dashboard
-
-To deploy:
-1. Push to `main` branch
-2. Vercel auto-deploys
-
-To connect Railway API:
-1. Vercel Dashboard → Settings → Environment Variables
-2. Add `NEXT_PUBLIC_API_URL` = Railway API URL
-3. Click "Redeploy"
+- Node.js 20 or higher
+- npm
 
 ### Local Development
 
 ```bash
+git clone https://github.com/IvanAlekseenko-sys/mediacore-dashboard.git
+cd mediacore-dashboard
 npm install
 npm run dev
 ```
 
-Opens at http://localhost:3001
+By default, the development server runs in **Demo Mode** if no backend or Supabase variables are set in `.env.local`.
 
----
+### Production Build
 
-## Demo Mode
+```bash
+npm run build
+npm run start
+```
 
-When `NEXT_PUBLIC_API_URL` is not set, the dashboard shows demo data with 3 sample projects:
-- Daily Globe Facts (geography)
-- Top Books (literature)
-- Animal World (zoology)
+## Configuration
 
-This allows UX review without a backend.
+Create a `.env.local` file in the project root to connect the dashboard to a live backend and Supabase instance:
 
----
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `NEXT_PUBLIC_API_URL` | No | Base URL of the backend API (e.g. `https://your-api.example.com`). If omitted in production, the setup screen / Demo Mode is used. |
+| `NEXT_PUBLIC_SUPABASE_URL` | No | Supabase project URL for authentication. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Public Supabase anon key for client-side auth. |
 
-## Architecture Decisions
+Do not commit `.env.local` or any real credentials to version control.
 
-1. **Standalone deployment** — Dashboard is independent from the monorepo to avoid `node_modules` conflicts on Vercel
-2. **Tailwind v4** — Uses `@import "tailwindcss"` syntax, not v3 `@tailwind` directives
-3. **Demo mode** — Shows realistic mock data when API is not configured
-4. **No monorepo dependency** — Dashboard has zero workspace package imports
+## Current Status
 
----
+**In active development (Stages A & B complete; Stage C planned).**
 
-## Known Limitations
+- **Completed:** Design system foundation (Stage A) and core platform surfaces (Stage B: Mission Control, Login, Settings, Projects core flows, Review Queue, Template Center). `npm run build` passes cleanly across all routes.
+- **Planned:** Stage C (deep content workflows and carousel studio under `/projects/[id]/content/*`) and Stage D (prompts, AI configuration, assets, schedules, and publishing sub-pages).
+- **Known Limitations:** Live end-to-end mutation coverage against a staging environment is partial; local runs default to Demo Mode; real-time WebSocket updates are not yet implemented.
 
-1. No authentication on API routes (add before public exposure)
-2. Dashboard has no real-time updates (add WebSocket for live data)
-3. Content editor preview is static (no live rendering)
+## AI-assisted Development
+
+This project is developed using AI assistants and coding agents as part of the engineering workflow. Requirements, design system direction, route architecture, API integration, verification, and iterative refinements are managed and reviewed manually throughout development.
